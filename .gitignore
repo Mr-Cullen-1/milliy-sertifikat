@@ -42,3 +42,13 @@ next-env.d.ts
 
 # mashq zaxirasi (pnpm content:pool bilan yaratiladi)
 /content/pool/
+
+# Lokal brend arxivi va Junior IT yo‘l xaritasi
+/Aplus_Mock_Brand_Assets_HQ.zip
+/junior_it_academy_milliy_sertifikat_roadmap_qo_llanmasi.html
+
+# Admin UX maketlari va lokal log
+/Aplus-Admin-UX/
+/debug.log
+/docs/aso.md
+/docs/dev-xabar-admin-import.md
