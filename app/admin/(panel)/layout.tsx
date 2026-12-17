@@ -43,7 +43,8 @@ export default async function AdminPanelLayout({ children }: { children: ReactNo
           }
         />
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="sticky top-0 z-20 hidden h-16 items-center justify-between gap-4 border-b border-line bg-white/90 px-8 backdrop-blur lg:flex">
+          <div className="sticky top-0 z-20 hidden h-16 items-center gap-4 border-b border-line bg-white/90 px-8 backdrop-blur lg:flex">
+            <nav id="admin-crumbs" aria-label="Joylashuv" className="min-w-0 flex-1" />
             <SearchButton />
             <Link
               href="/admin/reports"

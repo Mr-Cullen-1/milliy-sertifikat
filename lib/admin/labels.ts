@@ -75,3 +75,30 @@ export const AUDIT_ACTION: Record<string, string> = {
   'export.participants': 'Ishtirokchilar CSV yuklab olindi',
 };
 export const auditLabel = (a: string): string => AUDIT_ACTION[a] ?? a;
+
+export const LANG_LABEL: Record<string, string> = { uz: "O'zbekcha", ru: 'Ruscha', kaa: 'Qoraqalpoqcha', en: 'Inglizcha' };
+export const langLabel = (l: string | null | undefined): string => (l ? (LANG_LABEL[l] ?? l.toUpperCase()) : '—');
+
+/** Audit amali -> ikonka va rang (maket 10). Prefiks bo'yicha. */
+export const AUDIT_STYLE: Record<string, { icon: 'login' | 'check' | 'archive' | 'upload' | 'exam' | 'flag' | 'crown' | 'user' | 'staff' | 'download' | 'key' | 'audit'; tone: 'purple' | 'green' | 'orange' | 'blue' | 'gray' | 'red' }> = {
+  'admin.login': { icon: 'login', tone: 'gray' },
+  'exam.publish': { icon: 'check', tone: 'green' },
+  'exam.archive': { icon: 'archive', tone: 'orange' },
+  'exam.unarchive': { icon: 'check', tone: 'blue' },
+  'import.commit': { icon: 'upload', tone: 'purple' },
+  'question.status': { icon: 'exam', tone: 'blue' },
+  'report.resolve': { icon: 'flag', tone: 'green' },
+  'report.reject': { icon: 'flag', tone: 'gray' },
+  'participant.pro_on': { icon: 'crown', tone: 'purple' },
+  'participant.pro_off': { icon: 'crown', tone: 'gray' },
+  'participant.delete': { icon: 'user', tone: 'red' },
+  'attempt.force_finish': { icon: 'check', tone: 'orange' },
+  'staff.create': { icon: 'staff', tone: 'purple' },
+  'staff.role': { icon: 'staff', tone: 'blue' },
+  'staff.password': { icon: 'key', tone: 'orange' },
+  'staff.remove': { icon: 'staff', tone: 'red' },
+  'account.password': { icon: 'key', tone: 'gray' },
+  'export.attempts': { icon: 'download', tone: 'blue' },
+  'export.participants': { icon: 'download', tone: 'blue' },
+};
+export const auditStyle = (a: string) => AUDIT_STYLE[a] ?? ({ icon: a.startsWith('participant.') ? 'user' : 'audit', tone: 'gray' } as const);

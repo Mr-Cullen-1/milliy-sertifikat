@@ -27,13 +27,15 @@ interface Props {
   children?: ReactNode;
   /** amal muvaffaqiyatli bo'lgach o'tiladigan manzil (o'chirishdan keyin) */
   redirectTo?: string;
+  /** oyna ochiladi (sababi ko'rinadi), lekin tasdiqlash tugmasi yopiq */
+  confirmDisabled?: boolean;
 }
 
 /**
  * Tasdiqlash oynasi bilan server amali. `window.confirm` o'rniga: oqibatini tushuntiradi, xatoni oyna ichida ko'rsatadi,
  * muvaffaqiyatda bildirishnoma chiqaradi va sahifa ma'lumotini yangilaydi.
  */
-export function ConfirmAction({ action, fields, label, title, description, confirmLabel, variant = 'secondary', size = 'sm', danger, requireText, children, redirectTo }: Props) {
+export function ConfirmAction({ action, fields, label, title, description, confirmLabel, variant = 'secondary', size = 'sm', danger, requireText, children, redirectTo, confirmDisabled }: Props) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -68,6 +70,7 @@ export function ConfirmAction({ action, fields, label, title, description, confi
             danger={danger}
             requireText={requireText}
             redirectTo={redirectTo}
+            confirmDisabled={confirmDisabled}
             onClose={() => setOpen(false)}
           >
             {children}
@@ -87,6 +90,7 @@ function ConfirmBody({
   danger,
   requireText,
   redirectTo,
+  confirmDisabled,
   onClose,
   children,
 }: Omit<Props, 'label' | 'variant' | 'size'> & { confirmLabel: string; onClose: () => void }) {
@@ -107,7 +111,7 @@ function ConfirmBody({
     }
   }, [state, toast, onClose, router, redirectTo]);
 
-  const blocked = pending || (!!requireText && typed.trim().toLowerCase() !== requireText.toLowerCase());
+  const blocked = pending || !!confirmDisabled || (!!requireText && typed.trim().toLowerCase() !== requireText.toLowerCase());
 
   return (
     <form action={formAction} className="flex flex-col gap-4 p-5">

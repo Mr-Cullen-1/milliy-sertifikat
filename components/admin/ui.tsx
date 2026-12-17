@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { CrumbPortal } from './crumbs';
 import { ClickRow } from './click-row';
+import { ICONS } from './icons';
 
 // Admin panelning umumiy komponentlari (server komponentlar). Sahifalar shu yerdan oladi: takrorlanish yo'q.
 // Uslub: zich, tinch (LMS/CRM), o'quvchi ilovasidagi "o'yin" bezaklarisiz; tokenlar umumiy (app/globals.css).
@@ -52,33 +54,15 @@ export interface Crumb {
 }
 
 export function PageHeader({ title, description, crumbs, children }: { title: string; description?: ReactNode; crumbs?: Crumb[]; children?: ReactNode }) {
+  // Yo'l ko'rsatkichi yuqori satrda (topbar) chiqadi; berilmasa sarlavhaning o'zi.
   return (
-    <header className="flex flex-col gap-2">
-      {crumbs && crumbs.length > 0 && (
-        <nav aria-label="Joylashuv" className="flex flex-wrap items-center gap-1.5 text-[13px] font-bold text-muted">
-          {crumbs.map((c, i) => (
-            <span key={`${c.label}-${i}`} className="flex items-center gap-1.5">
-              {c.href ? (
-                <Link href={c.href} className="hover:text-ink hover:underline">
-                  {c.label}
-                </Link>
-              ) : (
-                <span aria-current="page" className="text-ink">
-                  {c.label}
-                </span>
-              )}
-              {i < crumbs.length - 1 && <span aria-hidden>/</span>}
-            </span>
-          ))}
-        </nav>
-      )}
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="font-heading text-[30px] leading-9 font-semibold tracking-tight text-ink">{title}</h1>
-          {description && <p className="max-w-[760px] text-[14px] leading-6 font-medium text-muted">{description}</p>}
-        </div>
-        {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+    <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <CrumbPortal crumbs={crumbs && crumbs.length > 0 ? crumbs : [{ label: title }]} />
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <h1 className="font-heading text-[32px] leading-10 font-semibold tracking-tight text-ink">{title}</h1>
+        {description && <p className="max-w-[760px] text-[15px] leading-6 font-medium text-muted">{description}</p>}
       </div>
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </header>
   );
 }
@@ -113,7 +97,7 @@ export function Card({
 }
 
 const STAT_TONE = { default: 'text-ink', warn: 'text-brand-ink', danger: 'text-danger', ok: 'text-success-ink' } as const;
-const ICON_TONE = { purple: 'bg-accent-soft text-accent', orange: 'bg-brand-tint text-brand-ink', green: 'bg-success-soft text-success-ink', blue: 'bg-[#e8f1ff] text-[#2a62c9]', gray: 'bg-track text-muted' } as const;
+const ICON_TONE = { purple: 'bg-accent-soft text-accent', orange: 'bg-brand-tint text-brand-ink', green: 'bg-success-soft text-success-ink', blue: 'bg-[#e8f1ff] text-[#2a62c9]', gray: 'bg-track text-muted', red: 'bg-danger/10 text-danger' } as const;
 export type IconTone = keyof typeof ICON_TONE;
 
 /**
@@ -240,22 +224,23 @@ export function Notice({ tone = 'info', title, children }: { tone?: 'info' | 'wa
 
 // --- Yorliqlar (tablar) ---
 
-export function Tabs({ items }: { items: { label: string; href: string; active: boolean; count?: number | string }[] }) {
+export function Tabs({ items, className = '' }: { items: { label: string; href: string; active: boolean; count?: number | string }[]; className?: string }) {
   return (
-    <div role="tablist" className="flex flex-wrap gap-1 border-b border-line">
+    <div role="tablist" className={`flex flex-wrap gap-x-7 gap-y-1 border-b border-line px-5 ${className}`}>
       {items.map((t) => (
         <Link
           key={t.href}
           href={t.href}
           role="tab"
           aria-selected={t.active}
+          scroll={false}
           className={
-            '-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-[14px] font-bold transition ' +
-            (t.active ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')
+            '-mb-px flex items-center gap-2 border-b-2 py-4 text-[15px] font-bold transition focus-visible:outline-2 focus-visible:outline-accent ' +
+            (t.active ? 'border-accent text-accent' : 'border-transparent text-ink-soft hover:text-ink')
           }
         >
           {t.label}
-          {t.count !== undefined && <span className="rounded-full bg-track px-1.5 text-[12px] leading-5 font-bold text-muted">{t.count}</span>}
+          {t.count !== undefined && <span className={`rounded-md px-1.5 text-[12.5px] leading-5 font-bold ${t.active ? 'bg-accent-soft text-accent' : 'bg-track text-muted'}`}>{t.count}</span>}
         </Link>
       ))}
     </div>
@@ -288,13 +273,13 @@ function sortHref(s: SortState, key: string): string {
   return `${s.basePath}?${qs.toString()}`;
 }
 
-export function Table({ columns, children, empty, sort, caption }: { columns: (Column | string)[]; children: ReactNode; empty?: ReactNode; sort?: SortState; caption?: string }) {
+export function Table({ columns, children, empty, sort, caption, bare = false }: { columns: (Column | string)[]; children: ReactNode; empty?: ReactNode; sort?: SortState; caption?: string; bare?: boolean }) {
   const cols = columns.map((c) => (typeof c === 'string' ? { label: c } : c)) as Column[];
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(30,27,57,0.04)]">
+    <div className={bare ? 'overflow-x-auto' : 'overflow-x-auto rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(30,27,57,0.04)]'}>
       <table className="w-full min-w-[640px] border-collapse text-left text-[14px]">
         {caption && <caption className="sr-only">{caption}</caption>}
-        <thead className="bg-surface text-[12px] font-bold tracking-wide text-muted uppercase">
+        <thead className={`border-b border-line text-[13.5px] font-semibold text-muted ${bare ? "bg-[#faf9fe]" : "bg-surface"}`}>
           <tr>
             {cols.map((c, i) => {
               const active = sort && c.sortKey && sort.current === c.sortKey;
@@ -303,7 +288,7 @@ export function Table({ columns, children, empty, sort, caption }: { columns: (C
                   key={`${c.label}-${i}`}
                   scope="col"
                   aria-sort={active ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : undefined}
-                  className={`px-3 py-2.5 whitespace-nowrap ${c.right ? 'text-right' : ''} ${c.className ?? ''}`}
+                  className={`px-4 py-3 font-semibold whitespace-nowrap ${c.right ? 'text-right' : ''} ${c.className ?? ''}`}
                 >
                   {sort && c.sortKey ? (
                     <Link href={sortHref(sort, c.sortKey)} className={`inline-flex items-center gap-1 hover:text-ink ${active ? 'text-ink' : ''}`}>
@@ -318,7 +303,7 @@ export function Table({ columns, children, empty, sort, caption }: { columns: (C
             })}
           </tr>
         </thead>
-        <tbody className="font-medium text-ink [&_td]:px-3 [&_td]:py-2.5 [&_td]:align-middle [&_tr]:border-t [&_tr]:border-line">{children}</tbody>
+        <tbody className="font-medium text-ink [&_td]:px-4 [&_td]:py-2.5 [&_td]:align-middle [&_tr+tr]:border-t [&_tr+tr]:border-line">{children}</tbody>
       </table>
       {empty && <div className="border-t border-line px-3 py-6 text-center text-[14px] font-medium text-muted">{empty}</div>}
     </div>
@@ -326,11 +311,11 @@ export function Table({ columns, children, empty, sort, caption }: { columns: (C
 }
 
 /** Qator: href berilsa butun qator bosiladi (ichidagi havola/tugmalar o'z ishini qiladi). */
-export function Row({ href, children, tone }: { href?: string; children: ReactNode; tone?: 'warn' }) {
+export function Row({ href, children, tone, selected, keepScroll }: { href?: string; children: ReactNode; tone?: 'warn'; selected?: boolean; keepScroll?: boolean }) {
   const bg = tone === 'warn' ? 'bg-warn-soft/60' : '';
   if (!href) return <tr className={bg}>{children}</tr>;
   return (
-    <ClickRow href={href} className={bg}>
+    <ClickRow href={href} className={bg} selected={selected} keepScroll={keepScroll}>
       {children}
     </ClickRow>
   );
@@ -351,56 +336,52 @@ function pageHref(basePath: string, params: Record<string, string | undefined>, 
   return s ? `${basePath}?${s}` : basePath;
 }
 
-/** Sahifalash: boshqa query parametrlarini saqlaydi; raqamli oyna bilan. */
-export function Pager({ basePath, params, page, total, pageSize }: { basePath: string; params: Record<string, string | undefined>; page: number; total: number; pageSize: number }) {
+/** Sahifalash: boshqa query parametrlarini saqlaydi; «130 ta urinishdan 1–8» va raqamli oyna. */
+export function Pager({ basePath, params, page, total, pageSize, noun = 'yozuv', bordered = true }: { basePath: string; params: Record<string, string | undefined>; page: number; total: number; pageSize: number; noun?: string; bordered?: boolean }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
-  const window: number[] = [];
-  for (let p = Math.max(1, page - 2); p <= Math.min(pages, page + 2); p++) window.push(p);
-  const item = 'inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-[13px] font-bold';
+  const near: number[] = [];
+  for (let p = Math.max(1, page - 1); p <= Math.min(pages, page + 1); p++) near.push(p);
+  const set = new Set([1, 2, ...near, pages]);
+  const list = [...set].filter((p) => p >= 1 && p <= pages).sort((x, y) => x - y);
+  const item = 'inline-flex size-9 items-center justify-center rounded-lg border text-[14px] font-bold transition';
+  const href = (p: number) => pageHref(basePath, params, p);
   return (
-    <nav aria-label="Sahifalash" className="flex flex-wrap items-center justify-between gap-2 text-[13px] font-semibold text-muted">
-      <span>
-        {total === 0 ? 'Natija yo‘q' : `${from}–${to} / ${total}`}
-      </span>
+    <nav aria-label="Sahifalash" className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-[14px] font-medium text-muted ${bordered ? 'border-t border-line' : ''}`}>
+      <span>{total === 0 ? 'Natija yo‘q' : `${total.toLocaleString('ru-RU')} ta ${noun}dan ${from}–${to}`}</span>
       {pages > 1 && (
-        <div className="flex items-center gap-1">
-          {page > 1 && (
-            <Link href={pageHref(basePath, params, page - 1)} className={`${item} border-line-strong bg-white text-ink hover:bg-surface`}>
-              ←
+        <div className="flex items-center gap-1.5">
+          {page > 1 ? (
+            <Link href={href(page - 1)} scroll={false} aria-label="Oldingi sahifa" className={`${item} border-line-strong bg-white text-ink hover:bg-surface`}>
+              <ICONS.chevleft width={16} height={16} />
             </Link>
+          ) : (
+            <span aria-hidden className={`${item} border-line bg-white text-faint`}>
+              <ICONS.chevleft width={16} height={16} />
+            </span>
           )}
-          {window[0]! > 1 && (
-            <>
-              <Link href={pageHref(basePath, params, 1)} className={`${item} border-line bg-white text-ink hover:bg-surface`}>
-                1
+          {list.map((p, i) => (
+            <span key={p} className="flex items-center gap-1.5">
+              {i > 0 && p - list[i - 1]! > 1 && <span aria-hidden className="w-6 text-center">…</span>}
+              <Link
+                href={href(p)}
+                scroll={false}
+                aria-current={p === page ? 'page' : undefined}
+                className={`${item} ${p === page ? 'border-accent/30 bg-accent-soft text-accent' : 'border-line-strong bg-white text-ink hover:bg-surface'}`}
+              >
+                {p}
               </Link>
-              {window[0]! > 2 && <span aria-hidden>…</span>}
-            </>
-          )}
-          {window.map((p) => (
-            <Link
-              key={p}
-              href={pageHref(basePath, params, p)}
-              aria-current={p === page ? 'page' : undefined}
-              className={`${item} ${p === page ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-white text-ink hover:bg-surface'}`}
-            >
-              {p}
-            </Link>
+            </span>
           ))}
-          {window[window.length - 1]! < pages && (
-            <>
-              {window[window.length - 1]! < pages - 1 && <span aria-hidden>…</span>}
-              <Link href={pageHref(basePath, params, pages)} className={`${item} border-line bg-white text-ink hover:bg-surface`}>
-                {pages}
-              </Link>
-            </>
-          )}
-          {page < pages && (
-            <Link href={pageHref(basePath, params, page + 1)} className={`${item} border-line-strong bg-white text-ink hover:bg-surface`}>
-              →
+          {page < pages ? (
+            <Link href={href(page + 1)} scroll={false} aria-label="Keyingi sahifa" className={`${item} border-line-strong bg-white text-ink hover:bg-surface`}>
+              <ICONS.chevron width={16} height={16} />
             </Link>
+          ) : (
+            <span aria-hidden className={`${item} border-line bg-white text-faint`}>
+              <ICONS.chevron width={16} height={16} />
+            </span>
           )}
         </div>
       )}
@@ -498,6 +479,7 @@ export function SegTabs({ label, items }: { label: string; items: { label: strin
         <Link
           key={t.href}
           href={t.href}
+          scroll={false}
           aria-current={t.active ? 'page' : undefined}
           className={
             'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-bold whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-accent ' +
@@ -564,6 +546,149 @@ export function RateBar({ value, warn = false }: { value: number | null; warn?: 
         <span className={`block h-full rounded-full ${warn ? 'bg-brand' : 'bg-accent'}`} style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
       </span>
       <span className="w-10 text-right font-bold tabular-nums">{value}%</span>
+    </span>
+  );
+}
+
+// --- Ro'yxat sahifasi bloklari (maket: tablar + filtr + jadval + sahifalash bitta kartada, o'ngda yon panel) ---
+
+/** Ro'yxat kartasi: tablar, filtr, jadval va sahifalash bitta ramkada. */
+export function ListCard({ children }: { children: ReactNode }) {
+  return <section className="min-w-0 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(30,27,57,0.04)]">{children}</section>;
+}
+
+/** Ro'yxat (chapda) va yon panel (o'ngda). Panel bo'lmasa ro'yxat to'liq kenglikda. */
+export function MasterDetail({ list, panel }: { list: ReactNode; panel?: ReactNode }) {
+  return (
+    <div className={`grid items-start gap-5 ${panel ? 'xl:grid-cols-[minmax(0,1fr)_380px]' : ''}`}>
+      {list}
+      {panel}
+    </div>
+  );
+}
+
+/** Yon panel (tanlangan qator tafsiloti). closeHref berilsa yopish tugmasi chiqadi. */
+export function SidePanel({ title, closeHref, children }: { title: string; closeHref?: string; children: ReactNode }) {
+  return (
+    <aside aria-label={title} className="flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(30,27,57,0.04)] xl:sticky xl:top-[88px]">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-heading text-[20px] leading-7 font-semibold text-ink">{title}</h2>
+        {closeHref && (
+          <Link href={closeHref} scroll={false} aria-label="Panelni yopish" className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink">
+            <ICONS.close width={18} height={18} />
+          </Link>
+        )}
+      </div>
+      {children}
+    </aside>
+  );
+}
+
+/** Kalit — qiymat qatorlari, ajratgich chiziqlar bilan (yon panel, tafsilot kartalari). */
+export function DetailRows({ items }: { items: { label: string; value: ReactNode }[] }) {
+  return (
+    <dl className="flex flex-col">
+      {items.map((i) => (
+        <div key={i.label} className="flex items-center justify-between gap-4 border-b border-line py-3 text-[14.5px] last:border-b-0">
+          <dt className="font-medium text-muted">{i.label}</dt>
+          <dd className="text-right font-bold text-ink">{i.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Variant harfi: rangli kvadrat (A, B, C ...). Rang harfdan barqaror. */
+export function LetterTile({ code, size = 36 }: { code: string | null | undefined; size?: number }) {
+  const text = (code ?? '?').replace(/^Variant\s+/i, '').slice(0, 2).toUpperCase();
+  const tones = ['bg-accent-soft text-accent', 'bg-brand-tint text-brand-ink', 'bg-success-soft text-success-ink', 'bg-[#e8f1ff] text-[#2a62c9]'] as const;
+  const tone = tones[(text.charCodeAt(0) || 0) % tones.length];
+  return (
+    <span aria-hidden style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }} className={`flex shrink-0 items-center justify-center rounded-xl font-extrabold ${tone}`}>
+      {text}
+    </span>
+  );
+}
+
+/** Qidiruv maydoni (ikonkali), filtr shakli ichida. */
+export function SearchBox({ name = 'q', value, placeholder, className = '' }: { name?: string; value: string | undefined; placeholder: string; className?: string }) {
+  return (
+    <label className={`flex h-11 min-w-[220px] flex-1 items-center gap-2.5 rounded-xl border border-line-strong bg-white px-3.5 text-muted focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15 ${className}`}>
+      <ICONS.search width={18} height={18} />
+      <input type="search" name={name} defaultValue={value ?? ''} placeholder={placeholder} aria-label={placeholder} className="h-full min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-ink outline-none placeholder:text-muted" />
+    </label>
+  );
+}
+
+/** Filtr tanlovi (yumaloq maydon). Bo'sh qiymat — "hammasi" (placeholder matni). */
+export function PillSelect({ name, value, label, options }: { name: string; value: string | undefined; label: string; options: { value: string; label: string }[] }) {
+  return (
+    <select
+      name={name}
+      defaultValue={value ?? ''}
+      aria-label={label}
+      className="h-11 rounded-xl border border-line-strong bg-white px-3.5 pr-9 text-[14.5px] font-medium text-ink outline-none focus:border-accent focus:ring-4 focus:ring-accent/15"
+    >
+      <option value="">{label}</option>
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** Qo'shimcha filtrlar: «Filtrlar» tugmasi ochadigan kichik oyna (shakl ichida; o'zgarish darrov qo'llanadi). */
+export function MoreFilters({ count, children }: { count: number; children: ReactNode }) {
+  return (
+    <details className="group relative ml-auto">
+      <summary className="flex h-11 cursor-pointer list-none items-center gap-2 rounded-xl border border-line-strong bg-white px-3.5 text-[14.5px] font-semibold text-ink select-none hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+        <ICONS.filter width={18} height={18} /> Filtrlar
+        {count > 0 && <span className="rounded-md bg-accent-soft px-1.5 text-[12px] leading-5 font-bold text-accent">{count}</span>}
+      </summary>
+      <div className="absolute right-0 z-20 mt-2 flex w-[300px] flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-2xl">{children}</div>
+    </details>
+  );
+}
+
+/** Yorliq-ikonali ma'lumot bloki (maket: qulf/info belgisi bilan binafsha yoki to'q sariq blok). */
+export function InfoBar({ tone = 'info', icon = 'info', title, children }: { tone?: 'info' | 'warn' | 'danger' | 'ok'; icon?: keyof typeof ICONS; title?: string; children?: ReactNode }) {
+  const cls = { info: 'bg-accent-soft text-ink [&_svg]:text-accent', warn: 'bg-[#fff0dc] text-[#8a4b00] [&_svg]:text-[#c26a00]', danger: 'bg-danger/10 text-danger', ok: 'bg-success-soft text-success-ink' }[tone];
+  const Icon = ICONS[icon];
+  return (
+    <div role={tone === 'danger' ? 'alert' : 'note'} className={`flex items-start gap-3 rounded-2xl px-4 py-3.5 text-[14.5px] leading-6 font-medium ${cls}`}>
+      <Icon width={20} height={20} className="mt-0.5 shrink-0" />
+      <div className="min-w-0">
+        {title && <p className="font-bold">{title}</p>}
+        {children && <div>{children}</div>}
+      </div>
+    </div>
+  );
+}
+
+/** Tillar katagi: UZ RU KAA EN; tarjimasi yo'q til chizilgan (maket 05). */
+export function LangDots({ langs }: { langs: string[] }) {
+  return (
+    <span className="inline-flex items-center gap-2 text-[12.5px] font-bold tracking-wide">
+      {(['uz', 'ru', 'kaa', 'en'] as const).map((l) => {
+        const has = langs.includes(l);
+        return (
+          <span key={l} title={has ? `${l.toUpperCase()}: bor` : `${l.toUpperCase()}: tarjima yo'q`} className={has ? 'text-ink-soft' : 'text-faint line-through'}>
+            {l.toUpperCase()}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+/** Rangli ikonka kvadrati (audit amallari, bo'limlar ro'yxati). */
+export function IconTile({ icon, tone = 'purple', size = 36 }: { icon: keyof typeof ICONS; tone?: IconTone; size?: number }) {
+  const Icon = ICONS[icon];
+  return (
+    <span aria-hidden style={{ width: size, height: size }} className={`flex shrink-0 items-center justify-center rounded-xl ${ICON_TONE[tone]}`}>
+      <Icon width={Math.round(size * 0.5)} height={Math.round(size * 0.5)} />
     </span>
   );
 }

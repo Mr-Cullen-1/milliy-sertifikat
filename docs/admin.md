@@ -22,6 +22,18 @@ Manzil: `/admin` (kirish: `/admin/login`; hisob yaratish: [docs/auth.md](auth.md
 
 Test akkauntlar (`@tester.invalid`) va xodimlar statistika/ko'rsatkichlarga kirmaydi; ro'yxatlarda "test" belgisi bilan ko'rinadi. Vaqtlar Asia/Tashkent bo'yicha.
 
+## Interfeys tuzilishi (A+ Mock maketlari, 2026-12-17)
+Maket: `Aplus-Admin-UX/`. Hamma ro'yxat bir ekranga sig'adi: bitta karta ichida tablar (sonli belgilar bilan) + filtr paneli + 8 qatorli jadval + sahifalash (`PAGE_SIZE = 8`).
+- **Ro'yxat + yon panel** (Natijalar, Ishtirokchilar, Audit, Xabarlar, Xodimlar): qator bosilsa o'ngda panel ochiladi (`?sel=<id>`; bo'lmasa birinchi qator, `?sel=none` yopadi). URL filtr va tanlangan qatorni saqlaydi, shuning uchun ro'yxatga qaytganda o'sha holat tiklanadi.
+- **Filtr paneli** (`FilterForm`): tanlov o'zgarishi darrov qo'llanadi, qidiruvda Enter; qo'shimcha filtrlar «Filtrlar» oynasida; «Filtrlarni tozalash».
+- **Yo'l ko'rsatkichi** yuqori satrda (`PageHeader` portal orqali `#admin-crumbs` ga chizadi).
+- **Imtihonlar**: qoralamani nashr qilish oynasi tayyorlik tekshiruvini ko'rsatadi (45 topshiriq, 7 bo'lim, 45 kalit); bo'lmasa «Nashr qilish» yopiq. Serverdagi `publish_exam` baribir o'zi tekshiradi.
+- **Yuklash**: 3 qadamli usta (Fayl tanlash → Tekshirish → Tasdiqlash); xatolar savol raqami va maydon yo'li bilan; fayl qadamlar orasida saqlanadi.
+- **Savollar banki** faqat imtihon zaxirasi; **mashq savollari** `/admin/questions?pool=practice` (bo'lim → mavzu → savollar), **Mashqlar tahlili** `/admin/practice`.
+- **Xabarlar**: ro'yxat `/admin/reports`, batafsil `/admin/reports/[savol]` (xabarlar, savol va yechim, qarorlar tarixi). Qaror formasida «Tuzatilgan nusxa kodi» (yangi variant/savol kodi) qaror izohiga bog'lanadi va tarixda ko'rinadi.
+- **Variant ko'rigi** `/admin/exams/[id]/preview`: bitta savol, kalit yashirin (tugma bilan), 1–45 tezkor o'tish, ko'rilgan/belgilangan savollar (faqat brauzerda).
+- Telefon muharrirga maskalangan (`showPhone`); to'liq raqam faqat administratorga.
+
 ## Rollar
 - **Admin**: hamma narsa: nashr/arxiv, ishtirokchilar (Pro, tahrir, o'chirish, test akkaunt), xodimlar, audit, CSV eksport.
 - **Muharrir**: savollar, statistika, natijalarni ko'radi; JSON yuklaydi; savolni qoralama ↔ ko'rib chiqish holatiga o'tkazadi; xabarlarni yopadi. Nashr, arxiv, ishtirokchilarni boshqarish, xodimlar va audit uchun ruxsat yo'q.

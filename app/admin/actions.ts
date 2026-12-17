@@ -155,9 +155,12 @@ export async function resolveReportsAction(_prev: ActionState, formData: FormDat
   const actor = await requireAdmin();
   const id = String(formData.get('questionId') ?? '');
   const to = String(formData.get('to') ?? '');
-  const note = String(formData.get('note') ?? '').trim().slice(0, 500);
+  const rawNote = String(formData.get('note') ?? '').trim().slice(0, 500);
+  // Tuzatilgan nusxa (yangi variant/savol kodi): qaror izohiga bog'lanadi, keyin «Qarorlar tarixi» da ko'rinadi
+  const fix = String(formData.get('fix') ?? '').trim().slice(0, 60);
+  const note = fix ? `${rawNote} [Tuzatilgan nusxa: ${fix}]`.trim() : rawNote;
   if (!uuid.safeParse(id).success || (to !== 'resolved' && to !== 'rejected')) return fail("Noto'g'ri so'rov");
-  if (to === 'resolved' && note.length < 3) return fail('Nima qilinganini qisqa yozing (kamida 3 belgi): masalan, "variant arxivlandi, yangi kod bilan yuklandi"');
+  if (to === 'resolved' && rawNote.length < 3) return fail('Nima qilinganini qisqa yozing (kamida 3 belgi): masalan, "variant arxivlandi, yangi kod bilan yuklandi"');
 
   const { data, error } = await createAdminClient()
     .from('question_reports')
@@ -168,7 +171,7 @@ export async function resolveReportsAction(_prev: ActionState, formData: FormDat
   if (error) return fail(error.message);
   if (!data?.length) return fail("Ochiq xabar qolmadi (sahifani yangilang)");
 
-  await audit(actor.id, to === 'resolved' ? 'report.resolve' : 'report.reject', 'question', id, { count: data.length });
+  await audit(actor.id, to === 'resolved' ? 'report.resolve' : 'report.reject', 'question', id, { count: data.length, ...(fix ? { fix } : {}) });
   refreshAdmin();
   return { ok: true, message: to === 'resolved' ? `${data.length} ta xabar hal qilindi` : `${data.length} ta xabar rad etildi` };
 }

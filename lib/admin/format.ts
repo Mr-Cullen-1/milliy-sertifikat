@@ -103,3 +103,9 @@ export const showPhone = (phone: string | null | undefined, isAdmin: boolean): s
 
 /** Butun son: mingliklar bo'sh joy bilan (2 486). */
 export const fmtInt = (n: number | null | undefined): string => (n === null || n === undefined ? '—' : n.toLocaleString('ru-RU').replace(/\u00a0/g, '\u202f'));
+
+/** Ball o'nlik vergul bilan: 68.4 -> "68,4". */
+export const fmtScore = (n: number | null | undefined): string => (n === null || n === undefined ? '—' : String(Math.round(n * 10) / 10).replace('.', ','));
+
+/** Vaqtning soat qismi (Toshkent): "14:32". */
+export const fmtClock = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleTimeString('ru-RU', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit' }) : '—');

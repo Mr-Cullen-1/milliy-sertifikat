@@ -291,4 +291,4 @@ export const practiceOverviewSchema = z.object({
 });
 export type PracticeOverview = z.infer<typeof practiceOverviewSchema>;
 
-export const PAGE_SIZE = 50;
+export const PAGE_SIZE = 8;

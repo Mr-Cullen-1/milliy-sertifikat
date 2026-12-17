@@ -1,74 +1,136 @@
 import { Suspense } from 'react';
-import { CreateStaffForm, StaffRowActions } from '@/components/admin/staff-actions';
-import { Badge, Card, Notice, PageHeader, Row, Table } from '@/components/admin/ui';
+import { FilterForm } from '@/components/admin/filter-form';
+import { ICONS } from '@/components/admin/icons';
+import { Modal } from '@/components/admin/modal';
+import { CreateStaffForm, StaffAccessPanel } from '@/components/admin/staff-actions';
+import { Avatar, Badge, EmptyState, InfoBar, LinkBtn, ListCard, MasterDetail, PageHeader, Pager, PillSelect, Row, SearchBox, SidePanel, Table, Tabs } from '@/components/admin/ui';
 import { BlockSkeleton } from '@/components/page-skeleton';
-import { fmtDateTime } from '@/lib/admin/format';
+import { fmtDate, pageParam, strParam } from '@/lib/admin/format';
+import { PAGE_SIZE } from '@/lib/admin/schemas';
 import { requireAdmin } from '@/lib/auth/admin';
 import { createAdminClient } from '@/lib/supabase/admin';
 
-async function AdminStaffContent() {
-  const me = await requireAdmin({ adminOnly: true });
+const ROLE = { admin: 'Administrator', editor: 'Muharrir' } as const;
+
+async function AdminStaffContent({ searchParams }: PageProps<'/admin/staff'>) {
+  const [me, sp] = await Promise.all([requireAdmin({ adminOnly: true }), searchParams]);
+  const page = pageParam(sp.page);
+  const view = (['admin', 'editor'] as const).find((r) => r === strParam(sp.view));
+  const q = strParam(sp.q)?.toLowerCase().slice(0, 60);
+  const roleFilter = (['admin', 'editor'] as const).find((r) => r === strParam(sp.role));
+  const sel = strParam(sp.sel);
+
   const db = createAdminClient();
   const { data: staff, error } = await db.from('profiles').select('id, name, role, created_at').in('role', ['admin', 'editor']).order('created_at');
   if (error) throw new Error(`profiles: ${error.message}`);
+  const all = (staff ?? []) as { id: string; name: string | null; role: 'admin' | 'editor'; created_at: string }[];
 
-  // Email va oxirgi kirish auth sxemasida: har xodim uchun alohida so'raladi (xodimlar kam)
-  const users = await Promise.all((staff ?? []).map((s) => db.auth.admin.getUserById(s.id)));
-  const info = new Map((staff ?? []).map((s, i) => [s.id, { email: users[i]?.data.user?.email ?? '—', last: users[i]?.data.user?.last_sign_in_at ?? null }]));
-  const admins = (staff ?? []).filter((s) => s.role === 'admin').length;
+  // Email auth sxemasida: har xodim uchun alohida so'raladi (xodimlar kam)
+  const users = await Promise.all(all.map((s) => db.auth.admin.getUserById(s.id)));
+  const email = new Map(all.map((s, i) => [s.id, users[i]?.data.user?.email ?? '—']));
+  const admins = all.filter((s) => s.role === 'admin').length;
 
-  return (
-    <>
-      <PageHeader title="Xodimlar" description="Admin paneliga kiradigan hisoblar. Faqat admin ko'radi va boshqaradi; hamma amal audit jurnaliga yoziladi." />
+  const role = view ?? roleFilter;
+  const matched = all.filter((s) => (!role || s.role === role) && (!q || `${s.name ?? ''} ${email.get(s.id) ?? ''}`.toLowerCase().includes(q)));
+  const rows = matched.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const selected = sel === 'none' ? undefined : (rows.find((r) => r.id === sel) ?? rows[0]);
 
-      <Notice tone="info" title="Rollar">
-        <b>Admin</b>: hamma narsa: variant nashr/arxiv, ishtirokchilar (Pro, tahrir, o&apos;chirish), xodimlar, audit, CSV. <b>Muharrir</b>: savollarni, statistikani va natijalarni ko&apos;radi, JSON yuklaydi, savolni
-        ko&apos;rib chiqishga yuboradi va xabarlarni yopadi; nashr qila olmaydi.
-      </Notice>
+  const filters = { q, role: roleFilter };
+  const qsOf = (over: Record<string, string | undefined>) => {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries({ view, ...filters, ...over })) if (v) qs.set(k, String(v));
+    return qs.size ? `/admin/staff?${qs}` : '/admin/staff';
+  };
+  const tab = (v?: 'admin' | 'editor') => (v ? `/admin/staff?view=${v}` : '/admin/staff');
+  const hasFilters = !!(q || roleFilter);
 
-      <Card title={`Xodimlar (${(staff ?? []).length})`}>
-        <Table columns={['Ism', 'Email', 'Rol', 'Oxirgi kirish', "Qo'shilgan", 'Amal']} caption="Xodimlar">
-          {(staff ?? []).map((s) => (
-            <Row key={s.id}>
-              <td className="font-bold">
-                {s.name || '—'}
-                {s.id === me.id && (
-                  <span className="ml-1.5">
-                    <Badge tone="gray">siz</Badge>
+  const list = (
+    <ListCard>
+      <Tabs
+        items={[
+          { label: 'Barchasi', href: tab(), active: !view, count: all.length },
+          { label: 'Administrator', href: tab('admin'), active: view === 'admin', count: admins },
+          { label: 'Muharrir', href: tab('editor'), active: view === 'editor', count: all.length - admins },
+        ]}
+      />
+      <FilterForm basePath="/admin/staff" keep={{ view }} clearHref={tab(view)} hasActive={hasFilters}>
+        <SearchBox value={q} placeholder="Ism yoki elektron pochta" />
+        {!view && <PillSelect name="role" value={roleFilter} label="Barcha rollar" options={[{ value: 'admin', label: 'Administrator' }, { value: 'editor', label: 'Muharrir' }]} />}
+      </FilterForm>
+      {rows.length === 0 ? (
+        <div className="p-6">
+          <EmptyState title="Xodim topilmadi" hint="Qidiruvni o'zgartiring." action={<LinkBtn href={tab(view)}>Filtrlarni tozalash</LinkBtn>} />
+        </div>
+      ) : (
+        <Table bare caption="Xodimlar" columns={['Xodim', 'Rol', 'Hisob yaratilgan', { label: '', className: 'w-10' }]}>
+          {rows.map((s) => (
+            <Row key={s.id} href={qsOf({ page: page > 1 ? String(page) : undefined, sel: s.id })} selected={selected?.id === s.id} keepScroll>
+              <td>
+                <span className="flex items-center gap-3">
+                  <Avatar name={s.name || email.get(s.id) || '?'} size={36} />
+                  <span className="flex min-w-0 flex-col leading-5">
+                    <b className="truncate text-[14.5px] font-bold">
+                      {s.name || '—'}
+                      {s.id === me.id && (
+                        <span className="ml-1.5 align-middle">
+                          <Badge>siz</Badge>
+                        </span>
+                      )}
+                    </b>
+                    <span className="truncate text-[12.5px] font-medium text-muted">{email.get(s.id)}</span>
                   </span>
-                )}
+                </span>
               </td>
-              <td>{info.get(s.id)?.email}</td>
               <td>
-                <Badge tone={s.role === 'admin' ? 'purple' : 'gray'}>{s.role === 'admin' ? 'Admin' : 'Muharrir'}</Badge>
+                <Badge dot tone={s.role === 'admin' ? 'purple' : 'gray'}>
+                  {ROLE[s.role]}
+                </Badge>
               </td>
-              <td className="whitespace-nowrap">{fmtDateTime(info.get(s.id)?.last)}</td>
-              <td className="whitespace-nowrap">{fmtDateTime(s.created_at)}</td>
-              <td>
-                {s.role === 'admin' && admins <= 1 ? (
-                  <StaffRowActions id={s.id} role="admin" isSelf />
-                ) : (
-                  <StaffRowActions id={s.id} role={s.role as 'admin' | 'editor'} isSelf={s.id === me.id} />
-                )}
+              <td className="whitespace-nowrap text-ink-soft">{fmtDate(s.created_at)}</td>
+              <td className="text-faint">
+                <ICONS.chevron width={18} height={18} />
               </td>
             </Row>
           ))}
         </Table>
-        {admins <= 1 && <p className="text-[12px] font-medium text-muted">Oxirgi adminni pasaytirib yoki olib tashlab bo&apos;lmaydi.</p>}
-      </Card>
+      )}
+      <Pager basePath="/admin/staff" params={{ view, ...filters }} page={page} total={matched.length} pageSize={PAGE_SIZE} noun="xodim" />
+    </ListCard>
+  );
 
-      <Card title="Xodim qo'shish" description="Hisob darrov faol bo'ladi (email tasdiqlash shart emas). Parolni xavfsiz kanal orqali bering; kirgach xodim uni «Mening hisobim» da almashtira oladi.">
-        <CreateStaffForm />
-      </Card>
+  const panel = selected ? (
+    <SidePanel title="Kirish huquqi" closeHref={qsOf({ page: page > 1 ? String(page) : undefined, sel: 'none' })}>
+      <div className="flex items-center gap-3">
+        <Avatar name={selected.name || email.get(selected.id) || '?'} size={52} />
+        <div className="flex min-w-0 flex-col leading-5">
+          <b className="truncate text-[17px]">{selected.name || '—'}</b>
+          <span className="truncate text-[13.5px] font-medium text-muted">{email.get(selected.id)}</span>
+        </div>
+      </div>
+      <StaffAccessPanel id={selected.id} role={selected.role} isSelf={selected.id === me.id} lastAdmin={selected.role === 'admin' && admins <= 1} />
+    </SidePanel>
+  ) : undefined;
+
+  return (
+    <>
+      <PageHeader title="Xodimlar" description="Admin paneliga kiradigan hisoblar. Faqat administrator boshqaradi; hamma amal audit jurnaliga yoziladi.">
+        <Modal label="Xodim qo'shish" icon="userplus" variant="primary" title="Xodim qo'shish" description="Hisob darrov faol bo'ladi. Parolni xavfsiz kanal orqali bering; kirgach xodim uni «Hisob sozlamalari» da almashtira oladi.">
+          <CreateStaffForm stacked />
+        </Modal>
+      </PageHeader>
+      <MasterDetail list={list} panel={panel} />
+      <InfoBar tone="info" icon="info">
+        Administrator hamma narsani boshqaradi. Muharrir savollar, statistika va natijalarni ko&apos;radi, JSON yuklaydi, xabarlarni yopadi; nashr qila olmaydi.
+      </InfoBar>
     </>
   );
 }
 
 // Kontent bazaga bog'liq: Suspense ichida o'qiladi, qobiq esa darrov chiqadi.
-export default function AdminStaffPage() {
+export default function AdminStaffPage(props: Parameters<typeof AdminStaffContent>[0]) {
   return (
     <Suspense fallback={<BlockSkeleton />}>
-      <AdminStaffContent />
+      <AdminStaffContent {...props} />
     </Suspense>
   );
 }
