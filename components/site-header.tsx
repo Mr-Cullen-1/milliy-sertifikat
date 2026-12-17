@@ -43,6 +43,19 @@ export function SiteHeader({ minimal = false, active, signedIn = false }: { mini
           )}
           {/* Pro obuna tugmasi o'quvchilarga ko'rsatilmaydi (Pro huquqi olib tashlangan). Arxiv: components/pro/pro-modal.tsx, lug'atda `pro.*`. */}
           <LangSwitcher />
+          {signedIn && (
+            <Link
+              href="/profile"
+              aria-label={t('profile.navLabel')}
+              title={t('profile.navLabel')}
+              className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-b-4 border-line-strong bg-white text-muted transition hover:border-accent/50 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" />
+              </svg>
+            </Link>
+          )}
           {signedIn && <LogoutButton />}
         </div>
       </div>
