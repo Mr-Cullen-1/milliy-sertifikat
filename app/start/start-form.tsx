@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { useT } from '@/components/i18n/provider';
 import { Button } from '@/components/ui/button';
 import { GRADES } from '@/config/participant';
-import { registerParticipant, type StartState } from './actions';
+import { submitStart, type StartMode, type StartState } from './actions';
 
 interface Props {
   defaults: { fullName: string; phone: string; grade: string };
@@ -16,29 +16,61 @@ const initialState: StartState = {};
 
 export function StartForm({ defaults, next }: Props) {
   const t = useT();
-  const [state, formAction, pending] = useActionState(registerParticipant, initialState);
+  const [state, formAction, pending] = useActionState(submitStart, initialState);
+  // Rejim: foydalanuvchi tanlaydi; server (masalan, "bu raqam bilan avval kirilgan") o'zgartirishi mumkin.
+  const [picked, setPicked] = useState<StartMode>('register');
+  const [seen, setSeen] = useState(state);
+  if (seen !== state) {
+    setSeen(state);
+    if (state.mode) setPicked(state.mode);
+  }
+  const mode = picked;
   const v = state.values ?? { ...defaults, consent: false };
   const errors = state.fieldErrors ?? {};
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <form action={formAction} className="flex flex-col gap-4" noValidate key={mode}>
       <input type="hidden" name="next" value={next} />
+      <input type="hidden" name="intent" value={mode} />
 
-      <Field label={t('start.fullName')} error={errors.fullName} htmlFor="fullName">
-        <input
-          id="fullName"
-          name="fullName"
-          type="text"
-          autoComplete="name"
-          placeholder={t('start.fullNamePlaceholder')}
-          required
-          defaultValue={v.fullName}
-          aria-invalid={!!errors.fullName}
-          className={inputClass(!!errors.fullName)}
-        />
-      </Field>
+      <div role="tablist" className="grid grid-cols-2 gap-2 rounded-2xl bg-surface p-1">
+        {(['register', 'login'] as const).map((m) => {
+          const active = m === 'login' ? mode !== 'register' : mode === 'register';
+          return (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setPicked(m)}
+              className={'h-10 rounded-xl text-[15px] font-extrabold ' + (active ? 'bg-white text-ink shadow-card' : 'text-muted hover:text-ink')}
+            >
+              {m === 'register' ? t('start.tabNew') : t('start.tabLogin')}
+            </button>
+          );
+        })}
+      </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      {mode === 'login' && <p className="text-[15px] leading-6 font-semibold text-muted">{t('start.loginLead')}</p>}
+      {mode === 'claim' && <p className="text-[15px] leading-6 font-semibold text-muted">{t('start.claimLead')}</p>}
+
+      {(mode === 'register' || mode === 'claim' || state.needName) && (
+        <Field label={t('start.fullName')} error={errors.fullName} htmlFor="fullName">
+          <input
+            id="fullName"
+            name="fullName"
+            type="text"
+            autoComplete="name"
+            placeholder={t('start.fullNamePlaceholder')}
+            required
+            defaultValue={v.fullName}
+            aria-invalid={!!errors.fullName}
+            className={inputClass(!!errors.fullName)}
+          />
+        </Field>
+      )}
+
+      <div className={mode === 'register' ? 'grid gap-4 sm:grid-cols-2' : 'flex flex-col gap-4'}>
         <Field label={t('start.phone')} error={errors.phone} htmlFor="phone">
           <input
             id="phone"
@@ -54,49 +86,100 @@ export function StartForm({ defaults, next }: Props) {
           />
         </Field>
 
-        <Field label={t('start.grade')} error={errors.grade} htmlFor="grade">
-          <select
-            id="grade"
-            name="grade"
-            required
-            defaultValue={v.grade}
-            aria-invalid={!!errors.grade}
-            className={inputClass(!!errors.grade)}
-          >
-            <option value="" disabled>
-              {t('start.gradePlaceholder')}
-            </option>
-            {GRADES.map((g) => (
-              <option key={g.value} value={g.value}>
-                {t(`grades.${g.value}`)}
+        {mode === 'register' && (
+          <Field label={t('start.grade')} error={errors.grade} htmlFor="grade">
+            <select id="grade" name="grade" required defaultValue={v.grade} aria-invalid={!!errors.grade} className={inputClass(!!errors.grade)}>
+              <option value="" disabled>
+                {t('start.gradePlaceholder')}
               </option>
-            ))}
-          </select>
-        </Field>
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <label className="flex items-start gap-3 text-[14px] leading-5 font-bold text-ink">
-          <input
-            type="checkbox"
-            name="consent"
-            defaultChecked={v.consent}
-            aria-invalid={!!errors.consent}
-            className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand)]"
-          />
-          <span>
-            {t('start.consent')}{' '}
-            <Link href="/privacy" className="text-accent underline underline-offset-4" target="_blank">
-              {t('start.consentMore')}
-            </Link>
-          </span>
-        </label>
-        {errors.consent && (
-          <p className="text-[14px] font-bold text-danger" aria-live="polite">
-            {errors.consent}
-          </p>
+              {GRADES.map((g) => (
+                <option key={g.value} value={g.value}>
+                  {t(`grades.${g.value}`)}
+                </option>
+              ))}
+            </select>
+          </Field>
         )}
       </div>
+
+      {mode === 'register' && (
+        <Field label={t('start.passwordNew')} error={errors.password} htmlFor="password" hint={t('start.passwordHint')}>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            aria-invalid={!!errors.password}
+            className={inputClass(!!errors.password)}
+          />
+        </Field>
+      )}
+
+      {mode === 'login' && (
+        <Field label={t('start.password')} error={errors.password} htmlFor="password">
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            aria-invalid={!!errors.password}
+            className={inputClass(!!errors.password)}
+          />
+        </Field>
+      )}
+
+      {mode === 'claim' && (
+        <>
+          <Field label={t('start.passwordNewClaim')} error={errors.password} htmlFor="password">
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              required
+              aria-invalid={!!errors.password}
+              className={inputClass(!!errors.password)}
+            />
+          </Field>
+          <Field label={t('start.passwordRepeat')} error={errors.password2} htmlFor="password2">
+            <input
+              id="password2"
+              name="password2"
+              type="password"
+              autoComplete="new-password"
+              required
+              aria-invalid={!!errors.password2}
+              className={inputClass(!!errors.password2)}
+            />
+          </Field>
+        </>
+      )}
+
+      {mode === 'register' && (
+        <div className="flex flex-col gap-1">
+          <label className="flex items-start gap-3 text-[14px] leading-5 font-bold text-ink">
+            <input
+              type="checkbox"
+              name="consent"
+              defaultChecked={v.consent}
+              aria-invalid={!!errors.consent}
+              className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand)]"
+            />
+            <span>
+              {t('start.consent')}{' '}
+              <Link href="/privacy" className="text-accent underline underline-offset-4" target="_blank">
+                {t('start.consentMore')}
+              </Link>
+            </span>
+          </label>
+          {errors.consent && (
+            <p className="text-[14px] font-bold text-danger" aria-live="polite">
+              {errors.consent}
+            </p>
+          )}
+        </div>
+      )}
 
       {state.message && (
         <p role="alert" className="text-[15px] font-bold text-danger">
@@ -105,8 +188,18 @@ export function StartForm({ defaults, next }: Props) {
       )}
 
       <Button type="submit" disabled={pending} className="w-full">
-        {pending ? t('start.saving') : t('start.submit')}
+        {pending ? t('start.saving') : mode === 'login' ? t('start.loginSubmit') : mode === 'claim' ? t('start.claimSubmit') : t('start.submit')}
       </Button>
+
+      {mode !== 'register' && (
+        <button
+          type="button"
+          onClick={() => setPicked(mode === 'login' ? 'claim' : 'login')}
+          className="text-center text-[15px] font-bold text-accent underline underline-offset-4"
+        >
+          {mode === 'login' ? t('start.noPassword') : t('start.haveAccount')}
+        </button>
+      )}
     </form>
   );
 }
@@ -121,11 +214,13 @@ function Field({
   label,
   error,
   htmlFor,
+  hint,
   children,
 }: {
   label: string;
   error?: string;
   htmlFor: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -134,6 +229,7 @@ function Field({
         {label}
       </label>
       {children}
+      {hint && !error && <p className="text-[13px] leading-[18px] font-semibold text-muted">{hint}</p>}
       {error && (
         <p className="text-[14px] leading-5 font-bold text-danger" aria-live="polite">
           {error}

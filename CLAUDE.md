@@ -17,7 +17,7 @@ Tayyor:
 - Xavfsizlik: nonce asosida CSP (proxy.ts, lib/security/csp.ts), xavfsizlik sarlavhalari (next.config.ts), Postgres rate limit, audit jurnali, rozilik, suv belgisi, tab-almashtirish logi, mehmon hisoblarni tozalash.
 
 Muhim kelishuvlar:
-- Ishtirokchi uchun LOGIN YO'Q (ichki platforma): /start da ism-familiya (bitta maydon), telefon, sinf, rozilik; server jim "mehmon hisob" (@guest.invalid) yaratadi (lib/auth/guest.ts). Anonim kirishni yoqish shart emas. Admin: haqiqiy email+parol (`pnpm admin:create`). Tafsilot va keyin ichki platformaga ulash: docs/auth.md.
+- Ishtirokchi uchun majburiy login yo'q: /start da ism-familiya (bitta maydon), telefon, sinf, rozilik; server jim "mehmon hisob" (@guest.invalid) yaratadi (lib/auth/guest.ts). Parol ixtiyoriy: qo'yilsa telefon+parol bilan qayta kiriladi (lib/auth/participant-auth.ts, email p-<uuid>@participant.invalid); bir telefon+ism bilan qayta kirgan yangi ishtirokchi bo'lmaydi; parol o'rnatish SMS-siz (telefon+ism), xavf docs/auth.md da. Takrorlarni birlashtirish: `pnpm participants:audit|merge`. Admin: haqiqiy email+parol (`pnpm admin:create`). Tafsilot va keyin ichki platformaga ulash: docs/auth.md.
 - Haqiqiy imtihon savollarini ko'chirmang; faqat original savollar. Format konfiguratsiyada. Natijalar doim "taxminiy".
 - Nashr etilgan savol/mock o'zgarmaydi (trigger): tuzatish uchun yangi variant yuklab, eskisini arxivlang. Bazaga sinov ma'lumoti yozmang (test:live o'zi tozalaydi).
 - Rasmiy manbalar tekshiruvi: nima tasdiqlangan, nima faraz: docs/rasmiy-manbalar.md (Y-2 tuzilishi, O javob formati, DTM 93/63/11 va ÷65 uchinchi tomon).

@@ -6,6 +6,24 @@ const NAME_RE = /^\p{L}[\p{L}'’ʻʼ`.-]*(?:\s+\p{L}[\p{L}'’ʻʼ`.-]*)+$/u;
 
 export const normalizeName = (s: string): string => s.normalize('NFC').trim().replace(/\s+/g, ' ');
 
+/**
+ * Ismni taqqoslash kaliti: katta-kichik harf, apostrof turlari va so'zlar tartibi ahamiyatsiz
+ * ("Karimqulova Dilfuza" == "dilfuza karimqulova"). Bir telefon + bir xil kalit = bir odam.
+ */
+export const nameKey = (s: string): string =>
+  normalizeName(s)
+    .toLowerCase()
+    .replace(/[’ʻʼ`‘]/g, "'")
+    .split(' ')
+    .filter(Boolean)
+    .sort()
+    .join(' ');
+
+/** Parol uzunligi (Supabase Auth bcrypt 72 baytgacha o'qiydi). */
+export const PASSWORD_MIN = 6;
+export const PASSWORD_MAX = 72;
+export const isValidPassword = (p: string): boolean => p.length >= PASSWORD_MIN && p.length <= PASSWORD_MAX;
+
 /** "90 123 45 67", "+998 (90) 123-45-67", "998901234567" -> "+998901234567"; yaroqsiz bo'lsa ham "+raqamlar" qaytaradi. */
 export function normalizePhone(s: string): string {
   let digits = s.replace(/\D/g, '');
