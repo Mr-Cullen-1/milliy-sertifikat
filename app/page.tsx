@@ -100,7 +100,7 @@ export default async function Home() {
             <Link href="/exams" className={buttonClass('primary')}>
               {t('nav.exams')}
             </Link>
-            <Link href="/start" className="text-[16px] font-extrabold text-accent underline underline-offset-4">
+            <Link href="/start?edit=1" className="text-[16px] font-extrabold text-accent underline underline-offset-4">
               {t('home.edit')}
             </Link>
           </div>

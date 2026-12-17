@@ -74,7 +74,7 @@ export default async function AdminPanelLayout({ children }: { children: ReactNo
               {openReports > 0 && <span className="absolute top-2 right-2.5 size-2 rounded-full bg-brand" aria-hidden />}
             </Link>
           </div>
-          <main className="mx-auto flex w-full min-w-0 max-w-[1360px] flex-1 flex-col gap-6 px-4 py-6 lg:px-8 lg:py-8">{children}</main>
+          <main className="flex w-full min-w-0 max-w-[1840px] flex-1 flex-col gap-6 px-4 py-6 lg:px-8 lg:py-8">{children}</main>
         </div>
       </div>
       <CommandPalette role={admin.role} />

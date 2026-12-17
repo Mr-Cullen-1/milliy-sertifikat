@@ -10,11 +10,13 @@ import { submitStart, type StartMode, type StartState } from './actions';
 interface Props {
   defaults: { fullName: string; phone: string; grade: string };
   next: string;
+  /** profilni tahrirlash rejimi: tablarsiz, saqlagach bosh sahifaga qaytadi */
+  edit?: boolean;
 }
 
 const initialState: StartState = {};
 
-export function StartForm({ defaults, next }: Props) {
+export function StartForm({ defaults, next, edit = false }: Props) {
   const t = useT();
   const [state, formAction, pending] = useActionState(submitStart, initialState);
   // Rejim: foydalanuvchi tanlaydi; server (masalan, "bu raqam bilan avval kirilgan") o'zgartirishi mumkin.
@@ -25,31 +27,34 @@ export function StartForm({ defaults, next }: Props) {
     if (state.mode) setPicked(state.mode);
   }
   const mode = picked;
-  const v = state.values ?? { ...defaults, consent: false };
+  const v = state.values ?? { ...defaults, consent: edit };
   const errors = state.fieldErrors ?? {};
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate key={mode}>
       <input type="hidden" name="next" value={next} />
       <input type="hidden" name="intent" value={mode} />
+      {edit && <input type="hidden" name="edit" value="1" />}
 
-      <div role="tablist" className="grid grid-cols-2 gap-2 rounded-2xl bg-surface p-1">
-        {(['register', 'login'] as const).map((m) => {
-          const active = m === 'login' ? mode !== 'register' : mode === 'register';
-          return (
-            <button
-              key={m}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setPicked(m)}
-              className={'h-10 rounded-xl text-[15px] font-extrabold ' + (active ? 'bg-white text-ink shadow-card' : 'text-muted hover:text-ink')}
-            >
-              {m === 'register' ? t('start.tabNew') : t('start.tabLogin')}
-            </button>
-          );
-        })}
-      </div>
+      {!edit && (
+        <div role="tablist" className="grid grid-cols-2 gap-2 rounded-2xl bg-surface p-1">
+          {(['register', 'login'] as const).map((m) => {
+            const active = m === 'login' ? mode !== 'register' : mode === 'register';
+            return (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setPicked(m)}
+                className={'h-10 rounded-xl text-[15px] font-extrabold ' + (active ? 'bg-white text-ink shadow-card' : 'text-muted hover:text-ink')}
+              >
+                {m === 'register' ? t('start.tabNew') : t('start.tabLogin')}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {mode === 'login' && <p className="text-[15px] leading-6 font-semibold text-muted">{t('start.loginLead')}</p>}
       {mode === 'claim' && <p className="text-[15px] leading-6 font-semibold text-muted">{t('start.claimLead')}</p>}
@@ -219,8 +224,16 @@ export function StartForm({ defaults, next }: Props) {
               ? t('start.claimSubmit')
               : mode === 'forgot'
                 ? t('start.forgotSubmit')
-                : t('start.submit')}
+                : edit
+                  ? t('start.editSave')
+                  : t('start.submit')}
       </Button>
+
+      {edit && (
+        <Link href="/" className={linkBtn + ' text-center'}>
+          {t('start.editCancel')}
+        </Link>
+      )}
 
       {mode !== 'register' && (
         <div className="flex flex-col items-center gap-2">

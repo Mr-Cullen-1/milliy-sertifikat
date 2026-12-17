@@ -101,6 +101,8 @@ async function registerParticipant(_prev: StartState, formData: FormData): Promi
 
   if (password !== '' && !(await setParticipantPassword(userId, password))) return { message: t('start.failed'), values };
 
+  // Profilni tahrirlash: saqlagach bosh sahifaga qaytadi (bosh sahifa safeNext'da yo'q)
+  if (text(formData, 'edit') === '1') redirect('/');
   redirect(safeNext(formData.get('next')));
 }
 
