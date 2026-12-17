@@ -16,6 +16,7 @@ Manzil: `/admin` (kirish: `/admin/login`; hisob yaratish: [docs/auth.md](auth.md
 | Kontent | **Yuklash** | JSON import: **Tekshirish** (yangi/mavjud soni, kod bandligi), **Tekshirib yuklash** |
 | Odamlar | **Ishtirokchilar** | filtrlar (sinf, til, Pro, test, platforma), saralash, CSV; profil sahifasi (tahrirlash, bo'limlar aniqligi, mashq, urinishlar, o'chirish) |
 | Odamlar | **Natijalar** | filtrlar (variant, holat, sana, qidiruv), CSV; urinish tafsiloti (savol-baravar javoblar), qotib qolganini majburan yakunlash |
+| Odamlar | **Parol so'rovlari** (administrator, superadmin) | ishtirokchining "parolni unutdim" so'rovlari: telefon orqali tekshirib tasdiqlash (eski parol bekor, ishtirokchi o'zi yangisini qo'yadi) yoki rad etish; yon panelda ochiq so'rovlar nishoni |
 | Tizim | **Xodimlar** (faqat superadmin) | admin/muharrir qo'shish, rolni almashtirish, parolni tiklash, olib tashlash |
 | Tizim | **Audit** (administrator, superadmin) | amal, kim va sana bo'yicha filtr; yozuvlar o'zgarmaydi |
 | — | **Mening hisobim** | o'z parolini almashtirish |
@@ -46,6 +47,7 @@ Panelda uch rol bor. Bazada faqat `admin` va `editor` saqlanadi (migratsiya kera
 | Variantni nashr / arxiv / qayta ochish | ✅ | ✅ | ❌ |
 | Ishtirokchi: Pro, tahrir, o'chirish; to'liq telefon | ✅ | ✅ | ❌ (telefon maskalangan) |
 | Majburan yakunlash, CSV eksport, Audit | ✅ | ✅ | ❌ |
+| Parol so'rovlarini ko'rish va tasdiqlash | ✅ | ✅ | ❌ |
 | **Test akkaunt** yaratish va kirish havolasi | ✅ | ❌ | ❌ |
 | **Xodimlar**: qo'shish, rol, boshqa xodim paroli, kirish huquqini bekor qilish | ✅ | ❌ | ❌ |
 | O'z parolini almashtirish | ✅ | ✅ | ✅ |

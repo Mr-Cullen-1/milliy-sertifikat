@@ -16,7 +16,7 @@ interface Item {
   adminOnly?: boolean;
   /** faqat superadmin */
   superOnly?: boolean;
-  badge?: 'reports';
+  badge?: 'reports' | 'passwords';
 }
 
 export const NAV_GROUPS: { title: string; items: Item[] }[] = [
@@ -42,6 +42,7 @@ export const NAV_GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { href: '/admin/attempts', label: 'Natijalar', icon: 'results' },
       { href: '/admin/participants', label: 'Ishtirokchilar', icon: 'users' },
+      { href: '/admin/password-requests', label: "Parol so'rovlari", icon: 'key', adminOnly: true, badge: 'passwords' },
     ],
   },
   {
@@ -61,6 +62,8 @@ interface Props {
   name: string;
   email: string;
   openReports: number;
+  /** ochiq parol tiklash so'rovlari (administrator darajasi uchun) */
+  openPasswords: number;
   logout: ReactNode;
 }
 
@@ -78,7 +81,7 @@ export function Brand() {
   );
 }
 
-function NavList({ role, openReports, onNavigate }: { role: Props['role']; openReports: number; onNavigate?: () => void }) {
+function NavList({ role, openReports, openPasswords, onNavigate }: { role: Props['role']; openReports: number; openPasswords: number; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Admin bo‘limlari" className="flex flex-col gap-5">
@@ -104,6 +107,11 @@ function NavList({ role, openReports, onNavigate }: { role: Props['role']; openR
                 >
                   <Icon width={20} height={20} className={active ? 'text-accent' : 'text-muted'} />
                   <span className="flex-1">{i.label}</span>
+                  {i.badge === 'passwords' && openPasswords > 0 && (
+                    <span className="min-w-5 rounded-full bg-brand-tint px-1.5 text-center text-[12px] leading-5 font-extrabold text-brand-ink" aria-label={`${openPasswords} ta ochiq parol so'rovi`}>
+                      {openPasswords}
+                    </span>
+                  )}
                   {i.badge === 'reports' && openReports > 0 && (
                     <span className="min-w-5 rounded-full bg-brand-tint px-1.5 text-center text-[12px] leading-5 font-extrabold text-brand-ink" aria-label={`${openReports} ta ochiq xabar`}>
                       {openReports}
@@ -162,7 +170,7 @@ export function AdminSidebar(props: Props & { searchTrigger?: ReactNode }) {
           <Brand />
         </div>
         <div className="flex-1">
-          <NavList role={props.role} openReports={props.openReports} />
+          <NavList role={props.role} openReports={props.openReports} openPasswords={props.openPasswords} />
         </div>
         <Account {...props} />
       </aside>
@@ -186,7 +194,7 @@ export function AdminSidebar(props: Props & { searchTrigger?: ReactNode }) {
       {open && (
         <div id="admin-mobile-nav" className="fixed inset-x-0 top-[57px] bottom-0 z-20 overflow-y-auto bg-white px-4 py-4 lg:hidden">
           <div className="flex flex-col gap-5">
-            <NavList role={props.role} openReports={props.openReports} onNavigate={() => setOpen(false)} />
+            <NavList role={props.role} openReports={props.openReports} openPasswords={props.openPasswords} onNavigate={() => setOpen(false)} />
             <Account {...props} />
           </div>
         </div>

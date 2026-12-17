@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { createGuestSession } from '@/lib/auth/guest';
-import { claimAccount, existingAccount, loginWithPassword, setParticipantPassword } from '@/lib/auth/participant-auth';
+import { claimAccount, createPasswordRequest, existingAccount, loginWithPassword, setParticipantPassword } from '@/lib/auth/participant-auth';
 import { getI18n } from '@/lib/i18n/server';
 import { isValidPassword, normalizeName, normalizePhone, participantSchema } from '@/lib/participant';
 import { safeNext } from '@/lib/safe-next';
@@ -10,11 +10,13 @@ import { clientKey, rateLimit } from '@/lib/security/rate-limit';
 import { createClient } from '@/lib/supabase/server';
 
 type Field = 'fullName' | 'phone' | 'grade';
-export type StartMode = 'register' | 'login' | 'claim';
+export type StartMode = 'register' | 'login' | 'claim' | 'forgot';
 
 export interface StartState {
   fieldErrors?: Partial<Record<Field | 'consent' | 'password' | 'password2', string>>;
   message?: string;
+  /** Muvaffaqiyat xabari (masalan, so'rov yuborildi) */
+  notice?: string;
   /** Server shakl rejimini o'zgartirishni so'raydi (masalan, "bu raqam bilan avval kirilgan" -> login) */
   mode?: StartMode;
   /** Bir telefonda bir nechta hisob: kirishda ism ham so'raladi */
@@ -34,6 +36,7 @@ export async function submitStart(prev: StartState, formData: FormData): Promise
   const intent = text(formData, 'intent');
   if (intent === 'login') return loginParticipant(formData);
   if (intent === 'claim') return claimParticipant(formData);
+  if (intent === 'forgot') return forgotPassword(formData);
   return registerParticipant(prev, formData);
 }
 
@@ -57,7 +60,8 @@ async function registerParticipant(_prev: StartState, formData: FormData): Promi
   }
   // Parol ixtiyoriy; yozilgan bo'lsa yaroqli bo'lishi shart
   if (password !== '' && !isValidPassword(password)) fieldErrors.password = t('start.errors.password');
-  if (!parsed.success || fieldErrors.password) return { fieldErrors, values };
+  else if (password !== '' && password !== text(formData, 'password2')) fieldErrors.password2 = t('start.errors.passwordMatch');
+  if (!parsed.success || fieldErrors.password || fieldErrors.password2) return { fieldErrors, values };
 
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
@@ -183,4 +187,34 @@ async function claimParticipant(formData: FormData): Promise<StartState> {
       values,
     };
   redirect(safeNext(formData.get('next')));
+}
+
+async function forgotPassword(formData: FormData): Promise<StartState> {
+  const { t } = await getI18n();
+  const parsed = participantSchema
+    .pick({ fullName: true, phone: true })
+    .safeParse({ fullName: text(formData, 'fullName'), phone: text(formData, 'phone') });
+  const values = { fullName: text(formData, 'fullName'), phone: text(formData, 'phone'), grade: '', consent: false };
+  if (!parsed.success) {
+    const fieldErrors: NonNullable<StartState['fieldErrors']> = {};
+    for (const issue of parsed.error.issues) {
+      const field = issue.path[0] as Field | undefined;
+      if (field && !fieldErrors[field]) fieldErrors[field] = t(issue.message as Parameters<typeof t>[0]);
+    }
+    return { mode: 'forgot', fieldErrors, values };
+  }
+
+  // So'rovlar administrator ro'yxatini to'ldirib yubormasligi uchun: IP bo'yicha soatiga 10, telefon bo'yicha soatiga 3
+  const ip = await clientKey();
+  if (
+    !(await rateLimit(`pforgot:ip:${ip}`, 10, 3600, { failClosed: true })) ||
+    !(await rateLimit(`pforgot:ph:${parsed.data.phone}`, 3, 3600, { failClosed: true }))
+  ) {
+    return { mode: 'forgot', message: t('start.tooMany'), values };
+  }
+
+  const result = await createPasswordRequest(parsed.data.phone, parsed.data.fullName);
+  if (result === 'failed') return { mode: 'forgot', message: t('start.failed'), values };
+  if (result === 'no-password') return { mode: 'claim', message: t('start.forgotNoPassword'), values };
+  return { mode: 'forgot', notice: t('start.forgotSent'), values };
 }

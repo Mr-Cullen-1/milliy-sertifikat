@@ -103,6 +103,11 @@ export const en: Dict = {
     existsLogin: "This phone number and name have been used before. Please sign in with your password.",
     existsClaim: "This phone number and name have been used before. Set a password to keep your results.",
     passwordSaved: "Password set.",
+    forgot: "Forgot password",
+    forgotLead: "Enter your name and phone number: the request goes to an administrator. Once approved, set a new password via \"Set password\".",
+    forgotSubmit: "Send request",
+    forgotSent: "Request sent to the administrator. Once approved, set a new password via \"Set password\".",
+    forgotNoPassword: "This account has no password yet. Set a new password.",
     errors: {
       name: 'Enter your full first and last name (at least two words, letters only)',
       phone: 'Invalid phone number. For example: +998 90 123 45 67',

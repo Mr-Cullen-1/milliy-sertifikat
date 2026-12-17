@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { GRADES } from '@/config/participant';
 import { requireAdmin, superadminEmails } from '@/lib/auth/admin';
+import { releasePassword } from '@/lib/auth/participant-auth';
 import { examSortFromCode, validateImportText, type ImportProblem, type ImportSummary } from '@/lib/content/validate';
 import { finalizeAttempt } from '@/lib/exam/finalize';
 import { createSupabaseExamStore } from '@/lib/exam/supabase-store';
@@ -552,4 +553,51 @@ export async function changeOwnPasswordAction(_prev: ActionState, formData: Form
   if (error) return fail(`Parolni almashtirib bo'lmadi: ${error.message}`);
   await audit(actor.id, 'account.password', 'profile', actor.id);
   return { ok: true, message: 'Parol almashtirildi' };
+}
+
+// --- Ishtirokchi parolini tiklash so'rovlari (administrator va superadmin) ---
+
+/**
+ * "Parolni unutdim" so'rovini tasdiqlaydi: eski parol bekor qilinadi va ishtirokchi "Parol o'rnatish" orqali
+ * (telefon + ism) yangi parol qo'yadi. Tasdiqlashdan oldin telefon orqali ishtirokchining o'zi ekanini tekshiring.
+ */
+export async function approvePasswordRequestAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireAdmin({ adminOnly: true });
+  const id = String(formData.get('requestId') ?? '');
+  if (!uuid.safeParse(id).success) return fail("Noto'g'ri so'rov");
+  if (!(await rateLimit(`pwreq:${actor.id}`, 60, 600))) return tooMany;
+
+  const db = createAdminClient();
+  const { data: req } = await db.from('password_requests').select('id, user_id, status').eq('id', id).maybeSingle();
+  if (!req || req.status !== 'open') return fail("So'rov allaqachon hal qilingan (sahifani yangilang)");
+  if (!req.user_id) return fail("Bu telefon va ism bilan hisob topilmadi: so'rovni rad eting");
+
+  if (!(await releasePassword(req.user_id))) return fail("Parolni bekor qilib bo'lmadi");
+  const { error } = await db
+    .from('password_requests')
+    .update({ status: 'done', handled_by: actor.id, handled_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('status', 'open');
+  if (error) return fail(error.message);
+  await audit(actor.id, 'participant.password_reset', 'profile', req.user_id);
+  refreshAdmin();
+  return { ok: true, message: "Tasdiqlandi. Ishtirokchiga «Parol o'rnatish» orqali yangi parol qo'yishini ayting." };
+}
+
+export async function rejectPasswordRequestAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireAdmin({ adminOnly: true });
+  const id = String(formData.get('requestId') ?? '');
+  if (!uuid.safeParse(id).success) return fail("Noto'g'ri so'rov");
+
+  const { data, error } = await createAdminClient()
+    .from('password_requests')
+    .update({ status: 'rejected', handled_by: actor.id, handled_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('status', 'open')
+    .select('id, user_id');
+  if (error) return fail(error.message);
+  if (!data?.length) return fail("So'rov allaqachon hal qilingan (sahifani yangilang)");
+  await audit(actor.id, 'participant.password_reject', 'profile', data[0]!.user_id ?? undefined);
+  refreshAdmin();
+  return { ok: true, message: "So'rov rad etildi" };
 }

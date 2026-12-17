@@ -103,6 +103,11 @@ export const kaa: Dict = {
     existsLogin: "Bul telefon nomeri hám at penen burın kirilgen. Parol menen kiriń.",
     existsClaim: "Bul telefon nomeri hám at penen burın kirilgen. Nátiyjelerińiz saqlanıwı ushın parol ornatıń.",
     passwordSaved: "Parol ornatıldı.",
+    forgot: "Paroldı umıttım",
+    forgotLead: "Atı hám telefon nomerińizdi jazıń: sorawıńız administratorǵa jiberiledi. Tastıyıqlanǵannan soń «Parol ornatıw» arqalı taza parol qoyasız.",
+    forgotSubmit: "Soraw jiberiw",
+    forgotSent: "Soraw administratorǵa jiberildi. Tastıyıqlanǵannan soń «Parol ornatıw» arqalı taza parol qoyıń.",
+    forgotNoPassword: "Bul akkauntta parol ele joq. Taza parol ornatıń.",
     errors: {
       name: 'Atı hám familiyanı tolıq jazıń (keminde eki sóz, tek háripler)',
       phone: 'Telefon nomeri qáte. Mısalı: +998 90 123 45 67',

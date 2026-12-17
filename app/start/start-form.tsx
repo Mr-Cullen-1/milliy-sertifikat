@@ -53,8 +53,9 @@ export function StartForm({ defaults, next }: Props) {
 
       {mode === 'login' && <p className="text-[15px] leading-6 font-semibold text-muted">{t('start.loginLead')}</p>}
       {mode === 'claim' && <p className="text-[15px] leading-6 font-semibold text-muted">{t('start.claimLead')}</p>}
+      {mode === 'forgot' && <p className="text-[15px] leading-6 font-semibold text-muted">{t('start.forgotLead')}</p>}
 
-      {(mode === 'register' || mode === 'claim' || state.needName) && (
+      {(mode === 'register' || mode === 'claim' || mode === 'forgot' || state.needName) && (
         <Field label={t('start.fullName')} error={errors.fullName} htmlFor="fullName">
           <input
             id="fullName"
@@ -111,6 +112,19 @@ export function StartForm({ defaults, next }: Props) {
             autoComplete="new-password"
             aria-invalid={!!errors.password}
             className={inputClass(!!errors.password)}
+          />
+        </Field>
+      )}
+
+      {mode === 'register' && (
+        <Field label={t('start.passwordRepeat')} error={errors.password2} htmlFor="password2">
+          <input
+            id="password2"
+            name="password2"
+            type="password"
+            autoComplete="new-password"
+            aria-invalid={!!errors.password2}
+            className={inputClass(!!errors.password2)}
           />
         </Field>
       )}
@@ -181,6 +195,15 @@ export function StartForm({ defaults, next }: Props) {
         </div>
       )}
 
+      {state.notice && (
+        <p
+          role="status"
+          className="rounded-2xl border-2 border-success-line bg-success-soft px-4 py-3 text-[15px] leading-6 font-bold text-success-ink"
+        >
+          {state.notice}
+        </p>
+      )}
+
       {state.message && (
         <p role="alert" className="text-[15px] font-bold text-danger">
           {state.message}
@@ -188,21 +211,41 @@ export function StartForm({ defaults, next }: Props) {
       )}
 
       <Button type="submit" disabled={pending} className="w-full">
-        {pending ? t('start.saving') : mode === 'login' ? t('start.loginSubmit') : mode === 'claim' ? t('start.claimSubmit') : t('start.submit')}
+        {pending
+          ? t('start.saving')
+          : mode === 'login'
+            ? t('start.loginSubmit')
+            : mode === 'claim'
+              ? t('start.claimSubmit')
+              : mode === 'forgot'
+                ? t('start.forgotSubmit')
+                : t('start.submit')}
       </Button>
 
       {mode !== 'register' && (
-        <button
-          type="button"
-          onClick={() => setPicked(mode === 'login' ? 'claim' : 'login')}
-          className="text-center text-[15px] font-bold text-accent underline underline-offset-4"
-        >
-          {mode === 'login' ? t('start.noPassword') : t('start.haveAccount')}
-        </button>
+        <div className="flex flex-col items-center gap-2">
+          {mode !== 'login' && (
+            <button type="button" onClick={() => setPicked('login')} className={linkBtn}>
+              {t('start.haveAccount')}
+            </button>
+          )}
+          {mode !== 'claim' && (
+            <button type="button" onClick={() => setPicked('claim')} className={linkBtn}>
+              {t('start.noPassword')}
+            </button>
+          )}
+          {mode !== 'forgot' && (
+            <button type="button" onClick={() => setPicked('forgot')} className={linkBtn}>
+              {t('start.forgot')}
+            </button>
+          )}
+        </div>
       )}
     </form>
   );
 }
+
+const linkBtn = 'text-center text-[15px] font-bold text-accent underline underline-offset-4';
 
 // Figma B: Choice kartasi uslubi (2px chegara, 5px pastki chegara, 16px radius); zich: balandlikni tejash uchun.
 const inputClass = (invalid: boolean) =>

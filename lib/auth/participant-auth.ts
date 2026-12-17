@@ -1,4 +1,5 @@
 import 'server-only';
+import { randomBytes } from 'node:crypto';
 import { createClient as createPlainClient } from '@supabase/supabase-js';
 import { publicEnv } from '../env';
 import { nameKey } from '../participant';
@@ -139,4 +140,43 @@ export async function claimAccount(phone: string, fullName: string, password: st
     return { ok: false, reason: 'failed' };
   }
   return { ok: true };
+}
+
+export type ForgotResult = 'sent' | 'no-password' | 'failed';
+
+/**
+ * "Parolni unutdim": administratorga so'rov yoziladi. Hisob topilmasa ham so'rov yoziladi (administrator rad etadi),
+ * shunda javob hisob bor-yo'qligini oshkor qilmaydi. Hisobda parol umuman yo'q bo'lsa 'no-password': o'zi parol o'rnatadi.
+ */
+export async function createPasswordRequest(phone: string, fullName: string): Promise<ForgotResult> {
+  const key = nameKey(fullName);
+  const same = (await accountsByPhone(phone)).filter((a) => nameKey(a.name) === key);
+  if (same.length > 0 && !same.some((a) => a.hasPassword)) return 'no-password';
+
+  const target = same.find((a) => a.hasPassword);
+  const { error } = await createAdminClient()
+    .from('password_requests')
+    .insert({ user_id: target?.id ?? null, phone, full_name: fullName });
+  // 23505: shu odam uchun ochiq so'rov allaqachon bor (takror bosilgan): muvaffaqiyat deb hisoblanadi
+  if (error && error.code !== '23505') {
+    console.error('createPasswordRequest:', error.message);
+    return 'failed';
+  }
+  return 'sent';
+}
+
+/**
+ * Administrator ruxsat berganda: eski parol bekor qilinadi (tasodifiy parol qo'yiladi) va hisob "parolsiz" holatga qaytadi,
+ * o'quvchi "Parol o'rnatish" orqali (telefon + ism) yangi parol qo'yadi. Tasodifiy parol hech kimga ma'lum emas.
+ */
+export async function releasePassword(userId: string): Promise<boolean> {
+  const admin = createAdminClient();
+  const { data: current } = await admin.auth.admin.getUserById(userId);
+  if (!current.user) return false;
+  const { error } = await admin.auth.admin.updateUserById(userId, {
+    password: randomBytes(32).toString('base64url'),
+    app_metadata: { ...(current.user.app_metadata ?? {}), [PASSWORD_FLAG]: false },
+  });
+  if (error) console.error('releasePassword:', error.message);
+  return !error;
 }

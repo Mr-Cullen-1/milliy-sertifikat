@@ -5,6 +5,8 @@ import { ICONS } from '@/components/admin/icons';
 import { AdminSidebar } from '@/components/admin/nav';
 import { ToastProvider } from '@/components/admin/toast';
 import { requireAdmin } from '@/lib/auth/admin';
+import { isAdminLevel } from '@/lib/auth/roles';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { adminLogoutAction } from '../actions';
 
@@ -20,8 +22,19 @@ async function openReportsCount(): Promise<number> {
   }
 }
 
+/** Ochiq parol tiklash so'rovlari soni (faqat administrator darajasi ko'radi). Jadval yo'q bo'lsa (migratsiya qo'llanmagan) 0. */
+async function openPasswordRequests(): Promise<number> {
+  try {
+    const { count, error } = await createAdminClient().from('password_requests').select('id', { count: 'exact', head: true }).eq('status', 'open');
+    return error ? 0 : (count ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
 export default async function AdminPanelLayout({ children }: { children: ReactNode }) {
   const [admin, openReports] = await Promise.all([requireAdmin(), openReportsCount()]);
+  const openPasswords = isAdminLevel(admin.role) ? await openPasswordRequests() : 0;
   const Bell = ICONS.bell;
   const Logout = ICONS.logout;
 
@@ -33,6 +46,7 @@ export default async function AdminPanelLayout({ children }: { children: ReactNo
           name={admin.name}
           email={admin.email}
           openReports={openReports}
+          openPasswords={openPasswords}
           searchTrigger={<SearchButton variant="icon" />}
           logout={
             <form action={adminLogoutAction}>

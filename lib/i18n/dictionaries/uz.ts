@@ -104,6 +104,11 @@ export const uz = {
     existsLogin: "Bu telefon raqam va ism bilan avval kirilgan. Parol bilan kiring.",
     existsClaim: "Bu telefon raqam va ism bilan avval kirilgan. Natijalaringiz saqlanishi uchun parol o'rnating.",
     passwordSaved: "Parol o'rnatildi.",
+    forgot: "Parolni unutdim",
+    forgotLead: "Ism va telefon raqamingizni yozing: so'rov administratorga yuboriladi. Tasdiqlangach «Parol o'rnatish» orqali yangi parol qo'yasiz.",
+    forgotSubmit: "So'rov yuborish",
+    forgotSent: "So'rov administratorga yuborildi. Tasdiqlangach «Parol o'rnatish» orqali yangi parol qo'ying.",
+    forgotNoPassword: "Bu hisobda parol hali yo'q. Yangi parol o'rnating.",
     errors: {
       name: "Ism va familiyani to'liq yozing (kamida ikki so'z, faqat harflar)",
       phone: "Telefon raqam noto'g'ri. Masalan: +998 90 123 45 67",

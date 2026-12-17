@@ -153,6 +153,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"password_requests": {
+                  Row: {
+                    "created_at": string,"full_name": string,"handled_at": string | null,"handled_by": string | null,"id": string,"phone": string,"status": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"full_name": string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"phone": string,"status"?: string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"full_name"?: string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"phone"?: string,"status"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"question_reports": {
                   Row: {
                     "context": string | null,"created_at": string,"id": string,"note": string | null,"question_id": string,"reason": string,"resolution_note": string | null,"resolved_at": string | null,"resolved_by": string | null,"source": string,"status": string,"user_id": string
