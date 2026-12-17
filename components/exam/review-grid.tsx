@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/components/i18n/provider';
 import { Markdown } from '@/components/math/markdown';
 import { ProOpenButton, useProModal } from '@/components/pro/pro-modal';
+import { ReportButton } from '@/components/report/report-button';
 import { SaveButton } from '@/components/saved/save-button';
 import { useSaved } from '@/components/saved/use-saved';
 import { Button } from '@/components/ui/button';
@@ -157,6 +158,7 @@ export function ReviewGrid({
                 <p className="truncate text-[14px] font-bold text-muted">{item.block}</p>
               </div>
               <span className="text-[17px] font-extrabold text-ink-soft">{item.scoreText}</span>
+              {item.questionId && <ReportButton key={item.questionId} questionId={item.questionId} context="attempt" />}
               {item.questionId && (
                 <SaveButton
                   saved={saved.isSaved(item.questionId)}

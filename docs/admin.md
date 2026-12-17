@@ -2,18 +2,39 @@
 
 Manzil: `/admin` (kirish: `/admin/login`; hisob yaratish: [docs/auth.md](auth.md)). Panel faqat o'zbek tilida.
 
-## Bo'limlar
-| Bo'lim | Nima ko'rinadi / qilinadi |
-|---|---|
-| **Boshqaruv** | ishtirokchilar soni, hozir imtihonda, topshirilgan, o'rtacha taxminiy ball, darajalar taqsimoti, variantlar jadvali, oxirgi urinishlar |
-| **Imtihonlar** | variantlar (A–F), holati (Qoralama / Ochiq / Arxiv), urinishlar soni, o'rtacha ball. Admin: **Ochish (nashr)**, **Yopish (arxiv)**, **Qayta ochish** |
-| Imtihon tafsiloti | 45 topshiriq (tur, bo'lim, mavzu, qiyinlik, ID) va har savol bo'yicha haqiqiy "to'g'ri %": kalit xatosi yoki noto'g'ri qiyinlikni topish uchun |
-| **Savollar** | bank, filtrlar (bo'lim, tur, qiyinlik, holat, ID), tillar bo'yicha mavjudlik |
-| Savol ko'rinishi | talaba ko'radigan holat (4 tilda almashtirish, KaTeX va chizma), kalit, yechim, tipik xato |
-| **Yuklash** | JSON import: **Tekshirish** (xatolar savol raqami va maydon yo'li bilan), **Tekshirib yuklash** (bitta tranzaksiya: hammasi yoki hech narsa) |
-| **Natijalar** | barcha urinishlar: ishtirokchi, telefon, sinf, variant, ball, daraja, sarflangan vaqt, tab almashtirish soni, topshirish sababi |
-| **Ishtirokchilar** | ro'yxat, ism/telefon bo'yicha qidiruv, urinishlar, eng yaxshi ball, rozilik. Admin: **Pro berish / Pro ni olish**, **Test akkaunt yaratish** va test akkauntga **Kirish havolasi** |
-| **Audit** (admin) | kirish, nashr, arxiv, import amallari jurnali |
+## Bo'limlar (yon menyu)
+| Guruh | Bo'lim | Nima ko'rinadi / qilinadi |
+|---|---|---|
+| Boshqaruv | **Boshqaruv** | e'tibor talab qiladigan narsalar (ochiq xabarlar, qotib qolgan urinishlar), 8 ta bosiladigan ko'rsatkich, variantlar qisqacha, darajalar, oxirgi urinishlar |
+| Boshqaruv | **Statistika** | davr (7/30/90/180 kun yoki sana oralig'i), Veb/Android filtri, kunlik faol/yangi/urinish, voronka, haftalik kohortlar (D1/D7/D30), variantlar, ball gistogrammasi, darajalar, bo'limlar aniqligi, eng zaif elementlar |
+| Kontent | **Imtihonlar** | holat bo'yicha tablar; admin: nashr/arxiv/qayta ochish (tasdiqlash oynasi bilan) |
+| Kontent | Imtihon tafsiloti | tayyorlik tekshiruvi (qoralama), har savol bo'yicha haqiqiy "to'g'ri %" va shubhali savol belgisi, **Talaba ko'rinishi** (45 savol + kalit) |
+| Kontent | **Savollar** | bank (imtihon/mashq zaxirasi tablari), filtrlar, matn qidiruvi, saralash, "Mockda" ustuni |
+| Kontent | Savol ko'rinishi | talaba ko'rinishi (4 til), o'qiladigan kalit, tahlil (nechta javob, to'g'ri %), xabarlar, holat o'tishlari (qoralama → ko'rib chiqish → arxiv) |
+| Kontent | **Mashq** | mashq zaxirasi: bo'lim x qiyinlik matritsasi, sessiyalar, eng qiyin va hech ishlatilmagan savollar |
+| Kontent | **Xabarlar** | ishtirokchilar yuborgan "Savolda xato bor" xabarlari (savol bo'yicha guruhlangan); yopish uchun izoh kerak |
+| Kontent | **Yuklash** | JSON import: **Tekshirish** (yangi/mavjud soni, kod bandligi), **Tekshirib yuklash** |
+| Odamlar | **Ishtirokchilar** | filtrlar (sinf, til, Pro, test, platforma), saralash, CSV; profil sahifasi (tahrirlash, bo'limlar aniqligi, mashq, urinishlar, o'chirish) |
+| Odamlar | **Natijalar** | filtrlar (variant, holat, sana, qidiruv), CSV; urinish tafsiloti (savol-baravar javoblar), qotib qolganini majburan yakunlash |
+| Tizim | **Xodimlar** (admin) | admin/muharrir qo'shish, rolni almashtirish, parolni tiklash, olib tashlash |
+| Tizim | **Audit** (admin) | amal, kim va sana bo'yicha filtr; yozuvlar o'zgarmaydi |
+| — | **Mening hisobim** | o'z parolini almashtirish |
+
+Test akkauntlar (`@tester.invalid`) va xodimlar statistika/ko'rsatkichlarga kirmaydi; ro'yxatlarda "test" belgisi bilan ko'rinadi. Vaqtlar Asia/Tashkent bo'yicha.
+
+## Rollar
+- **Admin**: hamma narsa: nashr/arxiv, ishtirokchilar (Pro, tahrir, o'chirish, test akkaunt), xodimlar, audit, CSV eksport.
+- **Muharrir**: savollar, statistika, natijalarni ko'radi; JSON yuklaydi; savolni qoralama ↔ ko'rib chiqish holatiga o'tkazadi; xabarlarni yopadi. Nashr, arxiv, ishtirokchilarni boshqarish, xodimlar va audit uchun ruxsat yo'q.
+- **Xodim qo'shish:** *Xodimlar* → forma (ism, email, rol, parol; parol generatori bor). Hisob darrov faol, email tasdiqlash shart emas; parolni xavfsiz kanal orqali bering. Oxirgi adminni pasaytirib/olib tashlab bo'lmaydi; o'zingizni ham. Hamma amal auditga yoziladi. Konsol orqali: `pnpm admin:create`.
+
+## Ishtirokchi xabarlari («Savolda xato bor»)
+Ishtirokchi tahlil oynasida (natija va xatolar daftari) bayroq tugmasi orqali sabab (noto'g'ri kalit / matn / tarjima / chizma / boshqa) va izoh yuboradi. Faqat o'zi ko'rgan savol, kuniga 30 tagacha, bir xil ochiq xabar takrorlanmaydi. Admin panelda *Xabarlar* bo'limi savol bo'yicha guruhlaydi; **Hal qilindi** (izoh majburiy) yoki **Rad etish**. Nashr etilgan savol o'zgarmaydi: xato tasdiqlansa to'g'rilangan yangi variant yuklab, eskisini arxivlang.
+
+## Veb / Android platforma belgisi
+`profiles.platform` (`web` | `android` | bo'sh = noma'lum). Veb `/start` da `web` qo'yadi. **Android ilovasi** ro'yxatdan o'tgach o'z profilida belgilashi kerak: `update profiles set platform = 'android' where id = auth.uid()` (ustun bo'yicha UPDATE huquqi berilgan). Xabarni Android'dan yuborishda `report_question` RPC ga `p_source = 'android'` bering. Belgilanmaguncha Statistikadagi Android filtri bo'sh chiqadi.
+
+## Joylash tartibi
+Migratsiya `supabase/migrations/20261217100000_admin_v2.sql` (platform ustuni, `question_reports`, yangi/yangilangan `admin_*` RPC lar) kodni deploy qilishdan **oldin** qo'llanadi: `npx supabase@latest db push --db-url "$SUPABASE_DB_URL"` (yoki SQL editor). Eski RPC imzolari (`admin_attempts`, `admin_participants`) o'zgargan.
 
 ## Variantlar (A–F) va ochish tartibi
 - Hozir **A–F** hammasi nashr etilgan (talabalar ko'radi, variantlar uchun Pro talab qilinmaydi). Pro faqat tahlilni to'liq ochadi: natija va xatolar daftarida dastlabki 5 ta tahlil hamma uchun ochiq, qolganlari Pro bilan.

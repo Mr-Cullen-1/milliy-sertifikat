@@ -1,48 +1,43 @@
-import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { AdminSidebar } from '@/components/admin/nav';
+import { ToastProvider } from '@/components/admin/toast';
 import { requireAdmin } from '@/lib/auth/admin';
+import { createClient } from '@/lib/supabase/server';
 import { adminLogoutAction } from '../actions';
 
-const NAV = [
-  { href: '/admin', label: 'Boshqaruv' },
-  { href: '/admin/exams', label: 'Imtihonlar' },
-  { href: '/admin/questions', label: 'Savollar' },
-  { href: '/admin/import', label: 'Yuklash' },
-  { href: '/admin/attempts', label: 'Natijalar' },
-  { href: '/admin/participants', label: 'Ishtirokchilar' },
-  { href: '/admin/audit', label: 'Audit' },
-] as const;
+/** Yon paneldagi "Xabarlar" nishoni uchun ochiq xabarlar soni. Xato bo'lsa (masalan migratsiya qo'llanmagan) panel ishlashda davom etadi. */
+async function openReportsCount(): Promise<number> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc('admin_reports', { p_status: 'open', p_limit: 1, p_offset: 0 });
+    if (error || !data || typeof data !== 'object' || Array.isArray(data)) return 0;
+    return Number((data as { total?: number }).total ?? 0) || 0;
+  } catch {
+    return 0;
+  }
+}
 
 export default async function AdminPanelLayout({ children }: { children: ReactNode }) {
-  const admin = await requireAdmin();
+  const [admin, openReports] = await Promise.all([requireAdmin(), openReportsCount()]);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-surface">
-      <header className="border-b-2 border-line bg-white">
-        <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
-          <Link href="/admin" className="font-heading text-[18px] font-semibold text-ink">
-            Admin · Milliy sertifikat
-          </Link>
-          <div className="flex items-center gap-4 text-[15px] font-bold text-muted">
-            <span>
-              {admin.email} · <span className="text-brand-ink">{admin.role === 'admin' ? 'admin' : 'muharrir'}</span>
-            </span>
+    <ToastProvider>
+      <div className="min-h-dvh bg-surface lg:flex">
+        <AdminSidebar
+          role={admin.role}
+          name={admin.name}
+          email={admin.email}
+          openReports={openReports}
+          logout={
             <form action={adminLogoutAction}>
-              <button type="submit" className="font-extrabold text-accent underline underline-offset-4">
+              <button type="submit" className="text-[13px] font-bold text-accent underline-offset-4 hover:underline">
                 Chiqish
               </button>
             </form>
-          </div>
-        </div>
-        <nav aria-label="Admin" className="mx-auto flex w-full max-w-[1280px] flex-wrap gap-x-5 gap-y-1 px-4 pb-2">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className="text-[16px] font-extrabold text-muted hover:text-ink">
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-      </header>
-      <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-6 px-4 py-6">{children}</main>
-    </div>
+          }
+        />
+        <main className="mx-auto flex w-full min-w-0 max-w-[1360px] flex-1 flex-col gap-6 px-4 py-6 lg:px-8">{children}</main>
+      </div>
+    </ToastProvider>
   );
 }

@@ -56,7 +56,7 @@ export async function registerParticipant(_prev: StartState, formData: FormData)
 
   const { error } = await supabase
     .from('profiles')
-    .update({ name: parsed.data.fullName, phone: parsed.data.phone, grade: parsed.data.grade, consent_at: new Date().toISOString(), lang })
+    .update({ name: parsed.data.fullName, phone: parsed.data.phone, grade: parsed.data.grade, consent_at: new Date().toISOString(), lang, platform: 'web' })
     .eq('id', userId)
     .select('id')
     .single();

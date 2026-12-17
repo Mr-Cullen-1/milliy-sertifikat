@@ -141,14 +141,28 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "consent_at": string | null,"created_at": string,"grade": string | null,"id": string,"is_pro": boolean,"lang": string | null,"name": string,"phone": string | null,"role": Database["public"]['Enums']["user_role"]
+                    "consent_at": string | null,"created_at": string,"grade": string | null,"id": string,"is_pro": boolean,"lang": string | null,"name": string,"phone": string | null,"platform": string | null,"role": Database["public"]['Enums']["user_role"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "consent_at"?: string | null,"created_at"?: string,"grade"?: string | null,"id": string,"is_pro"?: boolean,"lang"?: string | null,"name"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
+                    "consent_at"?: string | null,"created_at"?: string,"grade"?: string | null,"id": string,"is_pro"?: boolean,"lang"?: string | null,"name"?: string,"phone"?: string | null,"platform"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
                   }
                   Update: {
-                    "consent_at"?: string | null,"created_at"?: string,"grade"?: string | null,"id"?: string,"is_pro"?: boolean,"lang"?: string | null,"name"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
+                    "consent_at"?: string | null,"created_at"?: string,"grade"?: string | null,"id"?: string,"is_pro"?: boolean,"lang"?: string | null,"name"?: string,"phone"?: string | null,"platform"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"question_reports": {
+                  Row: {
+                    "context": string | null,"created_at": string,"id": string,"note": string | null,"question_id": string,"reason": string,"resolution_note": string | null,"resolved_at": string | null,"resolved_by": string | null,"source": string,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "context"?: string | null,"created_at"?: string,"id"?: string,"note"?: string | null,"question_id": string,"reason": string,"resolution_note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"source"?: string,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "context"?: string | null,"created_at"?: string,"id"?: string,"note"?: string | null,"question_id"?: string,"reason"?: string,"resolution_note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"source"?: string,"status"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -201,14 +215,14 @@ isOneToOne: false
                   ]
                 },"questions": {
                   Row: {
-                    "author_id": string | null,"b_param": number | null,"block_id": number,"created_at": string,"difficulty": Database["public"]['Enums']["difficulty"],"est_seconds": number | null,"external_id": string | null,"i18n": NonNullable<Json>,"id": string,"mistake_note_md": string | null,"payload": NonNullable<Json>,"primary_topic_id": number,"solution_md": string | null,"source": string | null,"status": Database["public"]['Enums']["question_status"],"stem_md": string,"supersedes_id": string | null,"type": Database["public"]['Enums']["question_type"],"updated_at": string,"version": number,"weight": number | null
+                    "author_id": string | null,"b_param": number | null,"block_id": number,"created_at": string,"difficulty": Database["public"]['Enums']["difficulty"],"est_seconds": number | null,"external_id": string | null,"i18n": NonNullable<Json>,"id": string,"mistake_note_md": string | null,"payload": NonNullable<Json>,"pool": string,"primary_topic_id": number,"solution_md": string | null,"source": string | null,"status": Database["public"]['Enums']["question_status"],"stem_md": string,"supersedes_id": string | null,"type": Database["public"]['Enums']["question_type"],"updated_at": string,"version": number,"weight": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id"?: string | null,"b_param"?: number | null,"block_id": number,"created_at"?: string,"difficulty": Database["public"]['Enums']["difficulty"],"est_seconds"?: number | null,"external_id"?: string | null,"i18n"?: NonNullable<Json>,"id"?: string,"mistake_note_md"?: string | null,"payload": NonNullable<Json>,"primary_topic_id": number,"solution_md"?: string | null,"source"?: string | null,"status"?: Database["public"]['Enums']["question_status"],"stem_md": string,"supersedes_id"?: string | null,"type": Database["public"]['Enums']["question_type"],"updated_at"?: string,"version"?: number,"weight"?: number | null
+                    "author_id"?: string | null,"b_param"?: number | null,"block_id": number,"created_at"?: string,"difficulty": Database["public"]['Enums']["difficulty"],"est_seconds"?: number | null,"external_id"?: string | null,"i18n"?: NonNullable<Json>,"id"?: string,"mistake_note_md"?: string | null,"payload": NonNullable<Json>,"pool"?: string,"primary_topic_id": number,"solution_md"?: string | null,"source"?: string | null,"status"?: Database["public"]['Enums']["question_status"],"stem_md": string,"supersedes_id"?: string | null,"type": Database["public"]['Enums']["question_type"],"updated_at"?: string,"version"?: number,"weight"?: number | null
                   }
                   Update: {
-                    "author_id"?: string | null,"b_param"?: number | null,"block_id"?: number,"created_at"?: string,"difficulty"?: Database["public"]['Enums']["difficulty"],"est_seconds"?: number | null,"external_id"?: string | null,"i18n"?: NonNullable<Json>,"id"?: string,"mistake_note_md"?: string | null,"payload"?: NonNullable<Json>,"primary_topic_id"?: number,"solution_md"?: string | null,"source"?: string | null,"status"?: Database["public"]['Enums']["question_status"],"stem_md"?: string,"supersedes_id"?: string | null,"type"?: Database["public"]['Enums']["question_type"],"updated_at"?: string,"version"?: number,"weight"?: number | null
+                    "author_id"?: string | null,"b_param"?: number | null,"block_id"?: number,"created_at"?: string,"difficulty"?: Database["public"]['Enums']["difficulty"],"est_seconds"?: number | null,"external_id"?: string | null,"i18n"?: NonNullable<Json>,"id"?: string,"mistake_note_md"?: string | null,"payload"?: NonNullable<Json>,"pool"?: string,"primary_topic_id"?: number,"solution_md"?: string | null,"source"?: string | null,"status"?: Database["public"]['Enums']["question_status"],"stem_md"?: string,"supersedes_id"?: string | null,"type"?: Database["public"]['Enums']["question_type"],"updated_at"?: string,"version"?: number,"weight"?: number | null
                   }
                   Relationships: [
                     {
@@ -275,13 +289,40 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "admin_attempts":
-{ Args: { "p_exam"?: string,"p_limit"?: number,"p_offset"?: number,"p_status"?: string }; Returns: Json
+{ Args: { "p_exam"?: string,"p_from"?: string,"p_hide_test"?: boolean,"p_limit"?: number,"p_offset"?: number,"p_search"?: string,"p_status"?: string,"p_to"?: string }; Returns: Json
+                           },
+"admin_attempt_detail":
+{ Args: { "p_id": string }; Returns: Json
+                           },
+"admin_exam_item_stats":
+{ Args: { "p_exam": string }; Returns: Json
+                           },
+"admin_participant_detail":
+{ Args: { "p_id": string }; Returns: Json
+                           },
+"admin_practice_overview":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_question_analysis":
+{ Args: { "p_question": string }; Returns: Json
+                           },
+"admin_question_reports":
+{ Args: { "p_question": string }; Returns: Json
+                           },
+"admin_reports":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_status"?: string }; Returns: Json
+                           },
+"admin_stats":
+{ Args: { "p_from": string,"p_include_test"?: boolean,"p_platform"?: string,"p_to": string }; Returns: Json
+                           },
+"report_question":
+{ Args: { "p_context"?: string,"p_note"?: string,"p_question_id": string,"p_reason": string,"p_source"?: string }; Returns: boolean
                            },
 "admin_overview":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_participants":
-{ Args: { "p_limit"?: number,"p_offset"?: number,"p_search"?: string }; Returns: Json
+{ Args: { "p_grade"?: string,"p_lang"?: string,"p_limit"?: number,"p_offset"?: number,"p_platform"?: string,"p_pro"?: boolean,"p_search"?: string,"p_sort"?: string,"p_tester"?: string }; Returns: Json
                            },
 "admin_question_stats":
 { Args: { "p_exam"?: string }; Returns: Json

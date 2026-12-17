@@ -340,6 +340,27 @@ export const uz = {
     },
   },
 
+  report: {
+    button: "Savolda xato bor",
+    title: "Savolda xato bormi?",
+    note: "Izoh (ixtiyoriy)",
+    send: "Yuborish",
+    thanks: "Rahmat! Xabaringiz tekshiruvchiga yuborildi.",
+    reason: {
+      wrong_key: "Javob kaliti noto'g'ri",
+      wrong_text: "Savol matnida xato",
+      wrong_translation: "Tarjimada xato",
+      figure: "Chizma yoki rasm bilan muammo",
+      other: "Boshqa",
+    },
+    err: {
+      limit: "Bugun juda ko'p xabar yubordingiz. Ertaga urinib ko'ring.",
+      unavailable: "Bu savol haqida xabar yuborib bo'lmaydi.",
+      auth: "Qayta kirish kerak.",
+      error: "Yuborib bo'lmadi. Qayta urinib ko'ring.",
+    },
+  },
+
   // Rasmiy mazmun elementlari nomlari (config/elements.ts); kaa tarjimasi mutaxassis tekshiruvini kutadi
   elements: {
     e11: "Natural sonlar",

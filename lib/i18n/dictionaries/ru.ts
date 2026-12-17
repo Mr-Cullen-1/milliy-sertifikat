@@ -339,6 +339,27 @@ export const ru: Dict = {
     },
   },
 
+  report: {
+    button: "Ошибка в вопросе",
+    title: "Нашли ошибку в вопросе?",
+    note: "Комментарий (необязательно)",
+    send: "Отправить",
+    thanks: "Спасибо! Сообщение отправлено проверяющему.",
+    reason: {
+      wrong_key: "Неверный ключ ответа",
+      wrong_text: "Ошибка в тексте вопроса",
+      wrong_translation: "Ошибка в переводе",
+      figure: "Проблема с чертежом или рисунком",
+      other: "Другое",
+    },
+    err: {
+      limit: "Сегодня отправлено слишком много сообщений. Попробуйте завтра.",
+      unavailable: "Об этом вопросе сообщить нельзя.",
+      auth: "Нужно войти снова.",
+      error: "Не удалось отправить. Попробуйте ещё раз.",
+    },
+  },
+
   // Rasmiy mazmun elementlari nomlari (config/elements.ts); kaa tarjimasi mutaxassis tekshiruvini kutadi
   elements: {
     e11: "Натуральные числа",

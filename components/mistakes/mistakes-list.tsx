@@ -5,6 +5,7 @@ import { FigureImage } from '@/components/exam/figure';
 import { useT } from '@/components/i18n/provider';
 import { Markdown } from '@/components/math/markdown';
 import { ProOpenButton, useProModal } from '@/components/pro/pro-modal';
+import { ReportButton } from '@/components/report/report-button';
 import { SaveButton } from '@/components/saved/save-button';
 import { useSaved } from '@/components/saved/use-saved';
 import { Button } from '@/components/ui/button';
@@ -160,6 +161,7 @@ export function MistakesList({ groups, savedIds = [] }: { groups: MistakeGroup[]
                 </p>
                 <p className="truncate text-[14px] font-bold text-muted">{current.block}</p>
               </div>
+              <ReportButton key={current.id} questionId={current.id} context="mistakes" />
               <SaveButton
                 saved={saved.isSaved(current.id)}
                 pending={saved.pendingId === current.id}

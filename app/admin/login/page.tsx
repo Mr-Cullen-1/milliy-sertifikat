@@ -4,10 +4,10 @@ import { getAdmin } from '@/lib/auth/admin';
 import { AdminLoginForm } from './login-form';
 
 const FEATURES = [
-  'Ishtirokchilar va natijalar statistikasi',
-  'Variantlarni ochish va yopish (nashr, arxiv)',
-  "Savollarni JSON orqali yuklash va ko'rish",
-  "Audit jurnali va har savol bo'yicha natijalar",
+  'Statistika: kohortlar, voronka, Veb/Android',
+  'Variantlarni nashr etish va arxivlash',
+  "Savollar, mashq zaxirasi va savol xabarlari",
+  'Ishtirokchilar, natijalar va audit jurnali',
 ];
 
 export default async function AdminLoginPage() {

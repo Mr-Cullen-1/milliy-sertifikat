@@ -339,6 +339,27 @@ export const en: Dict = {
     },
   },
 
+  report: {
+    button: "Report a problem",
+    title: "Found a problem with this question?",
+    note: "Note (optional)",
+    send: "Send",
+    thanks: "Thank you! Your report was sent to the reviewer.",
+    reason: {
+      wrong_key: "Wrong answer key",
+      wrong_text: "Mistake in the question text",
+      wrong_translation: "Mistake in the translation",
+      figure: "Problem with the figure",
+      other: "Other",
+    },
+    err: {
+      limit: "You sent too many reports today. Try again tomorrow.",
+      unavailable: "This question can't be reported.",
+      auth: "Please sign in again.",
+      error: "Couldn't send. Please try again.",
+    },
+  },
+
   // Rasmiy mazmun elementlari nomlari (config/elements.ts); kaa tarjimasi mutaxassis tekshiruvini kutadi
   elements: {
     e11: "Natural numbers",

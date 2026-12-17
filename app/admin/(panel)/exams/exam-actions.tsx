@@ -1,44 +1,54 @@
-'use client';
+import { ConfirmAction } from '@/components/admin/confirm';
+import { setExamStatusAction } from '../../actions';
 
-import { useActionState } from 'react';
-import { setExamStatusAction, type ActionState } from '../../actions';
+type Status = 'draft' | 'published' | 'archived';
 
-const LABEL = { publish: 'Ochish (nashr)', archive: 'Yopish (arxiv)', unarchive: 'Qayta ochish' } as const;
-const CONFIRM = {
-  publish: "Mockni nashr etasizmi? Nashrdan keyin savollar o'zgarmas bo'ladi va talabalar uni ko'radi.",
-  archive: 'Mockni arxivlaysizmi? Talabalar uni boshlay olmaydi (mavjud natijalar saqlanadi).',
-  unarchive: 'Mockni qayta ochasizmi?',
+const COPY = {
+  publish: {
+    label: 'Ochish (nashr)',
+    title: 'Variantni nashr etasizmi?',
+    description: (
+      <>
+        Tizim avval tekshiradi: 45 topshiriq, bo&apos;limlar bo&apos;yicha sonlar (2/11/8/3/4/14/3), kalitlar, arxivlangan savol yo&apos;qligi. Nashrdan keyin <b>savollar o&apos;zgarmas</b> bo&apos;ladi va talabalar variantni ko&apos;radi.
+      </>
+    ),
+    confirm: 'Nashr etish',
+    variant: 'primary',
+    danger: false,
+  },
+  archive: {
+    label: 'Yopish (arxiv)',
+    title: 'Variantni arxivlaysizmi?',
+    description: <>Talabalar yangi urinish boshlay olmaydi. Mavjud natijalar va jarayondagi urinishlar saqlanadi. Keyin «Qayta ochish» mumkin.</>,
+    confirm: 'Arxivlash',
+    variant: 'secondary',
+    danger: true,
+  },
+  unarchive: {
+    label: 'Qayta ochish',
+    title: 'Variantni qayta ochasizmi?',
+    description: <>Variant yana talabalarga ko&apos;rinadi va yangi urinish boshlash mumkin bo&apos;ladi.</>,
+    confirm: 'Qayta ochish',
+    variant: 'secondary',
+    danger: false,
+  },
 } as const;
 
-export function ExamActions({ examId, status }: { examId: string; status: 'draft' | 'published' | 'archived' }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(setExamStatusAction, {});
+/** Variant holatini o'zgartirish tugmasi (faqat admin). Tasdiqlash oynasi oqibatini tushuntiradi. */
+export function ExamActions({ examId, status, size = 'sm' }: { examId: string; status: Status; size?: 'sm' | 'md' }) {
   const to = status === 'draft' ? 'publish' : status === 'published' ? 'archive' : 'unarchive';
-
+  const c = COPY[to];
   return (
-    <form
-      action={action}
-      onSubmit={(e) => {
-        if (!window.confirm(CONFIRM[to])) e.preventDefault();
-      }}
-      className="flex flex-col items-start gap-1"
-    >
-      <input type="hidden" name="examId" value={examId} />
-      <input type="hidden" name="to" value={to} />
-      <button
-        type="submit"
-        disabled={pending}
-        className={
-          'rounded-xl border-2 border-b-4 px-3 py-1.5 text-[14px] font-extrabold disabled:opacity-60 ' +
-          (to === 'publish' ? 'border-brand-edge bg-brand text-white' : 'border-line-strong bg-white text-ink hover:bg-surface')
-        }
-      >
-        {pending ? '…' : LABEL[to]}
-      </button>
-      {state.message && (
-        <p role="status" className={'max-w-[360px] text-[13px] font-bold ' + (state.ok ? 'text-success-ink' : 'text-danger')}>
-          {state.message}
-        </p>
-      )}
-    </form>
+    <ConfirmAction
+      action={setExamStatusAction}
+      fields={{ examId, to }}
+      label={c.label}
+      title={c.title}
+      description={c.description}
+      confirmLabel={c.confirm}
+      variant={c.variant}
+      danger={c.danger}
+      size={size}
+    />
   );
 }

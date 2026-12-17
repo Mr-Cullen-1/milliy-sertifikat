@@ -5,8 +5,12 @@ import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { GRADES } from '@/config/participant';
 import { requireAdmin } from '@/lib/auth/admin';
 import { examSortFromCode, validateImportText, type ImportProblem, type ImportSummary } from '@/lib/content/validate';
+import { finalizeAttempt } from '@/lib/exam/finalize';
+import { createSupabaseExamStore } from '@/lib/exam/supabase-store';
+import { normalizeName, normalizePhone } from '@/lib/participant';
 import { audit } from '@/lib/security/audit';
 import { clientKey, rateLimit } from '@/lib/security/rate-limit';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -57,7 +61,7 @@ export async function adminLogoutAction(): Promise<void> {
   redirect('/admin/login');
 }
 
-// --- Mock holati ---
+// --- Umumiy ---
 
 export interface ActionState {
   ok?: boolean;
@@ -68,27 +72,105 @@ export interface ActionState {
 
 const uuid = z.uuid();
 
+/** Admin ma'lumoti o'zgargach barcha admin sahifalari (va yon paneldagi nishon) yangilanadi. */
+const refreshAdmin = () => revalidatePath('/admin', 'layout');
+
+const fail = (message: string): ActionState => ({ ok: false, message });
+const tooMany: ActionState = fail("Juda ko'p so'rov. Birozdan keyin qayta urinib ko'ring.");
+
 const friendly = (m: string) => m.replace(/^exam_blueprint_invalid: /, "Nashr etib bo'lmaydi: ").replace(/^exam_not_draft$/, 'Mock qoralama emas');
+
+// --- Mock holati ---
 
 export async function setExamStatusAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const actor = await requireAdmin({ adminOnly: true });
   const id = String(formData.get('examId') ?? '');
   const to = String(formData.get('to') ?? '');
-  if (!uuid.safeParse(id).success || !['publish', 'archive', 'unarchive'].includes(to)) return { ok: false, message: "Noto'g'ri so'rov" };
+  if (!uuid.safeParse(id).success || !['publish', 'archive', 'unarchive'].includes(to)) return fail("Noto'g'ri so'rov");
 
   const db = createAdminClient();
   if (to === 'publish') {
     const { error } = await db.rpc('publish_exam', { p_exam_id: id });
-    if (error) return { ok: false, message: friendly(error.message) };
+    if (error) return fail(friendly(error.message));
   } else {
     const [from, status] = to === 'archive' ? (['published', 'archived'] as const) : (['archived', 'published'] as const);
     const { data, error } = await db.from('exams').update({ status }).eq('id', id).eq('status', from).select('id');
-    if (error) return { ok: false, message: error.message };
-    if (!data?.length) return { ok: false, message: 'Mock holati mos kelmadi (sahifani yangilang)' };
+    if (error) return fail(error.message);
+    if (!data?.length) return fail('Mock holati mos kelmadi (sahifani yangilang)');
   }
 
   await audit(actor.id, `exam.${to}`, 'exam', id);
+  refreshAdmin();
   return { ok: true, message: to === 'publish' ? 'Nashr etildi' : to === 'archive' ? 'Arxivlandi' : 'Qayta ochildi' };
+}
+
+// --- Savol holati va xabarlar ---
+
+type QStatus = 'draft' | 'review' | 'published' | 'archived';
+const Q_TRANSITIONS: Record<QStatus, QStatus[]> = {
+  draft: ['review', 'archived'],
+  review: ['draft', 'archived'],
+  published: ['archived'],
+  archived: ['published'],
+};
+
+/**
+ * Savol holatini o'zgartiradi. Muharrir faqat qoralama ↔ ko'rib chiqilmoqda; arxivlash/tiklash faqat admin.
+ * Ochiq (nashr etilgan) variantda ishlatilgan savolni arxivlab bo'lmaydi: avval variant arxivlanadi.
+ */
+export async function setQuestionStatusAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireAdmin();
+  const id = String(formData.get('questionId') ?? '');
+  const to = String(formData.get('to') ?? '') as QStatus;
+  if (!uuid.safeParse(id).success || !(to in Q_TRANSITIONS)) return fail("Noto'g'ri so'rov");
+
+  const db = createAdminClient();
+  const { data: q, error } = await db.from('questions').select('id, status, pool').eq('id', id).maybeSingle();
+  if (error) return fail(error.message);
+  if (!q) return fail('Savol topilmadi');
+  if (!Q_TRANSITIONS[q.status].includes(to)) return fail("Bu holatdan o'tib bo'lmaydi (sahifani yangilang)");
+  if ((to === 'archived' || to === 'published') && actor.role !== 'admin') return fail('Arxivlash va tiklash faqat admin roli uchun');
+
+  if (to === 'archived') {
+    const { data: used } = await db.from('exam_items').select('exams(code, title, status)').eq('question_id', id);
+    const open = (used ?? []).flatMap((u) => (Array.isArray(u.exams) ? u.exams : u.exams ? [u.exams] : [])).filter((e) => e.status === 'published');
+    if (open.length > 0) return fail(`Savol ochiq variantda ishlatilgan (${open.map((e) => e.code ?? e.title).join(', ')}). Avval variantni arxivlang.`);
+  }
+  if (to === 'published') {
+    const { data: key } = await db.from('question_keys').select('question_id').eq('question_id', id).maybeSingle();
+    if (!key) return fail("Savolning kaliti yo'q: tiklab bo'lmaydi");
+  }
+
+  const { data, error: upErr } = await db.from('questions').update({ status: to }).eq('id', id).eq('status', q.status).select('id');
+  if (upErr) return fail(upErr.message);
+  if (!data?.length) return fail('Savol holati mos kelmadi (sahifani yangilang)');
+
+  await audit(actor.id, 'question.status', 'question', id, { from: q.status, to });
+  refreshAdmin();
+  return { ok: true, message: { review: "Ko'rib chiqishga yuborildi", draft: 'Qoralamaga qaytarildi', archived: 'Arxivlandi', published: 'Tiklandi' }[to] };
+}
+
+/** Savol bo'yicha ochiq xabarlarni hal qilingan yoki rad etilgan deb belgilaydi (hammasini birga). */
+export async function resolveReportsAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireAdmin();
+  const id = String(formData.get('questionId') ?? '');
+  const to = String(formData.get('to') ?? '');
+  const note = String(formData.get('note') ?? '').trim().slice(0, 500);
+  if (!uuid.safeParse(id).success || (to !== 'resolved' && to !== 'rejected')) return fail("Noto'g'ri so'rov");
+  if (to === 'resolved' && note.length < 3) return fail('Nima qilinganini qisqa yozing (kamida 3 belgi): masalan, "variant arxivlandi, yangi kod bilan yuklandi"');
+
+  const { data, error } = await createAdminClient()
+    .from('question_reports')
+    .update({ status: to, resolution_note: note || null, resolved_by: actor.id, resolved_at: new Date().toISOString() })
+    .eq('question_id', id)
+    .eq('status', 'open')
+    .select('id');
+  if (error) return fail(error.message);
+  if (!data?.length) return fail("Ochiq xabar qolmadi (sahifani yangilang)");
+
+  await audit(actor.id, to === 'resolved' ? 'report.resolve' : 'report.reject', 'question', id, { count: data.length });
+  refreshAdmin();
+  return { ok: true, message: to === 'resolved' ? `${data.length} ta xabar hal qilindi` : `${data.length} ta xabar rad etildi` };
 }
 
 // --- JSON import ---
@@ -101,12 +183,29 @@ export interface ImportState {
   truncated?: boolean;
   summary?: ImportSummary;
   examId?: string | null;
+  /** tekshiruvda: bazada allaqachon bor savollar (external_id bo'yicha) va yangilari */
+  existing?: number;
+  fresh?: number;
+  /** mock kodi allaqachon band bo'lsa */
+  examCodeTaken?: boolean;
 }
 
-async function readText(formData: FormData): Promise<string> {
+/** external_id bo'yicha bazada nechta savol bor (qayta yuklashda dublikat yaratilmaydi, o'tkazib yuboriladi). */
+async function countExisting(ids: string[]): Promise<number> {
+  if (ids.length === 0) return 0;
+  const db = createAdminClient();
+  let n = 0;
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data } = await db.from('questions').select('external_id').in('external_id', ids.slice(i, i + 200));
+    n += data?.length ?? 0;
+  }
+  return n;
+}
+
+async function readText(formData: FormData): Promise<{ text: string; from: 'file' | 'text' }> {
   const file = formData.get('file');
-  if (file instanceof File && file.size > 0) return file.text();
-  return String(formData.get('text') ?? '');
+  if (file instanceof File && file.size > 0) return { text: await file.text(), from: 'file' };
+  return { text: String(formData.get('text') ?? ''), from: 'text' };
 }
 
 export async function importAction(_prev: ImportState, formData: FormData): Promise<ImportState> {
@@ -115,12 +214,37 @@ export async function importAction(_prev: ImportState, formData: FormData): Prom
 
   if (!(await rateLimit(`import:${actor.id}`, 30, 600))) return { intent, ok: false, message: "Juda ko'p so'rov. Birozdan keyin qayta urinib ko'ring." };
 
-  const text = (await readText(formData)).trim();
+  const { text: raw, from } = await readText(formData);
+  const text = raw.trim();
   if (!text) return { intent, ok: false, message: 'JSON fayl yoki matn kiriting' };
 
   const v = validateImportText(text);
   if (!v.ok) return { intent, ok: false, problems: v.problems, truncated: v.truncated, message: 'Fayl xatolari bor: hech narsa yuklanmadi' };
-  if (intent === 'validate') return { intent, ok: true, summary: v.summary, message: "Tekshiruvdan o'tdi. Yuklash tugmasi bilan bazaga yozing." };
+
+  const ids = v.file.questions.map((q) => q.external_id).filter((x): x is string => !!x);
+  const existing = await countExisting(ids);
+  const fresh = v.file.questions.length - existing;
+  let examCodeTaken = false;
+  if (v.file.exam?.code) {
+    const { data } = await createAdminClient().from('exams').select('id').eq('code', v.file.exam.code).maybeSingle();
+    examCodeTaken = !!data;
+  }
+  const source = from === 'file' && String(formData.get('text') ?? '').trim() ? ' (fayl va matn ikkalasi berilgan: fayl ishlatildi)' : '';
+
+  if (intent === 'validate') {
+    return {
+      intent,
+      ok: !examCodeTaken,
+      summary: v.summary,
+      existing,
+      fresh,
+      examCodeTaken,
+      message: examCodeTaken
+        ? `Mock kodi "${v.file.exam?.code}" band: boshqa kod bering (yoki eski variantni arxivlab, yangi kod bilan yuklang).`
+        : `Tekshiruvdan o'tdi: ${fresh} ta yangi savol${existing ? `, ${existing} tasi bazada bor (o'tkazib yuboriladi)` : ''}${source}. "Tekshirib yuklash" bilan bazaga yozing.`,
+    };
+  }
+  if (examCodeTaken) return { intent, ok: false, summary: v.summary, existing, fresh, examCodeTaken, message: `Mock kodi "${v.file.exam?.code}" band: hech narsa saqlanmadi.` };
 
   const exam = v.file.exam
     ? { title: v.file.exam.title, code: v.file.exam.code ?? null, is_free: v.file.exam.is_free ?? false, sort: examSortFromCode(v.file.exam.code), format: 'math-v1' }
@@ -136,11 +260,14 @@ export async function importAction(_prev: ImportState, formData: FormData): Prom
 
   const r = z.object({ created: z.number(), existing: z.number(), exam_id: z.string().nullable() }).parse(data);
   await audit(actor.id, 'import.commit', 'questions', r.exam_id ?? undefined, { created: r.created, existing: r.existing, exam: v.file.exam?.title ?? null });
+  refreshAdmin();
   return {
     intent,
     ok: true,
     summary: v.summary,
     examId: r.exam_id,
+    existing: r.existing,
+    fresh: r.created,
     message: `Yuklandi: ${r.created} ta yangi savol, ${r.existing} ta oldindan mavjud${r.exam_id ? '; mock qoralama sifatida yaratildi' : ''}.`,
   };
 }
@@ -170,14 +297,14 @@ export async function setParticipantProAction(_prev: ActionState, formData: Form
   const actor = await requireAdmin({ adminOnly: true });
   const id = String(formData.get('userId') ?? '');
   const pro = formData.get('pro') === 'true';
-  if (!uuid.safeParse(id).success) return { ok: false, message: "Noto'g'ri so'rov" };
+  if (!uuid.safeParse(id).success) return fail("Noto'g'ri so'rov");
 
   const { data, error } = await createAdminClient().from('profiles').update({ is_pro: pro }).eq('id', id).eq('role', 'student').select('id');
-  if (error) return { ok: false, message: error.message };
-  if (!data?.length) return { ok: false, message: 'Ishtirokchi topilmadi' };
+  if (error) return fail(error.message);
+  if (!data?.length) return fail('Ishtirokchi topilmadi');
 
   await audit(actor.id, pro ? 'participant.pro_on' : 'participant.pro_off', 'profile', id);
-  revalidatePath('/admin/participants');
+  refreshAdmin();
   return { ok: true, message: pro ? 'Pro berildi' : 'Pro olib tashlandi' };
 }
 
@@ -189,8 +316,8 @@ export async function createTesterAction(_prev: ActionState, formData: FormData)
     .min(2)
     .max(60)
     .safeParse(String(formData.get('name') ?? '') || "Test o'quvchi");
-  if (!name.success) return { ok: false, message: "Ism 2–60 belgi bo'lsin" };
-  if (!(await rateLimit(`tester:${actor.id}`, 20, 600))) return { ok: false, message: "Juda ko'p so'rov. Birozdan keyin qayta urinib ko'ring." };
+  if (!name.success) return fail("Ism 2–60 belgi bo'lsin");
+  if (!(await rateLimit(`tester:${actor.id}`, 20, 600))) return tooMany;
 
   const db = createAdminClient();
   const created = await db.auth.admin.createUser({
@@ -199,7 +326,7 @@ export async function createTesterAction(_prev: ActionState, formData: FormData)
     email_confirm: true,
     user_metadata: { tester: true },
   });
-  if (created.error || !created.data.user) return { ok: false, message: `Akkaunt yaratib bo'lmadi: ${created.error?.message ?? "noma'lum xato"}` };
+  if (created.error || !created.data.user) return fail(`Akkaunt yaratib bo'lmadi: ${created.error?.message ?? "noma'lum xato"}`);
   const id = created.data.user.id;
 
   // Profil handle_new_user triggeri bilan yaratiladi; test akkaunt imtihon boshlay olishi uchun to'ldiriladi.
@@ -209,11 +336,11 @@ export async function createTesterAction(_prev: ActionState, formData: FormData)
     .eq('id', id);
   if (error) {
     await db.auth.admin.deleteUser(id);
-    return { ok: false, message: `Profilni yozib bo'lmadi: ${error.message}` };
+    return fail(`Profilni yozib bo'lmadi: ${error.message}`);
   }
 
   await audit(actor.id, 'participant.tester_create', 'profile', id);
-  revalidatePath('/admin/participants');
+  refreshAdmin();
   const link = await testerLink(id);
   return { ok: true, message: 'Test akkaunt yaratildi (Pro bilan). Quyidagi havolani brauzerda oching.', link: link ?? undefined };
 }
@@ -221,11 +348,202 @@ export async function createTesterAction(_prev: ActionState, formData: FormData)
 export async function testerLinkAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const actor = await requireAdmin({ adminOnly: true });
   const id = String(formData.get('userId') ?? '');
-  if (!uuid.safeParse(id).success) return { ok: false, message: "Noto'g'ri so'rov" };
-  if (!(await rateLimit(`tester:${actor.id}`, 20, 600))) return { ok: false, message: "Juda ko'p so'rov. Birozdan keyin qayta urinib ko'ring." };
+  if (!uuid.safeParse(id).success) return fail("Noto'g'ri so'rov");
+  if (!(await rateLimit(`tester:${actor.id}`, 20, 600))) return tooMany;
 
   const link = await testerLink(id);
-  if (!link) return { ok: false, message: "Havola yaratib bo'lmadi (faqat test akkauntlar uchun)" };
+  if (!link) return fail("Havola yaratib bo'lmadi (faqat test akkauntlar uchun)");
   await audit(actor.id, 'participant.tester_link', 'profile', id);
   return { ok: true, message: 'Bir martalik havola (taxminan 1 soat amal qiladi).', link };
+}
+
+const participantEditSchema = z.object({
+  userId: z.uuid(),
+  name: z.string().transform(normalizeName).pipe(z.string().min(2, 'Ism-familiya kamida 2 belgi').max(100, 'Ism-familiya 100 belgidan oshmasin')),
+  phone: z
+    .string()
+    .transform(normalizePhone)
+    .pipe(z.string().regex(/^\+998\d{9}$/, "Telefon +998XXXXXXXXX ko'rinishida bo'lsin")),
+  grade: z.string().refine((g) => GRADES.some((x) => x.value === g), "Sinf ro'yxatda yo'q"),
+});
+
+/** Ishtirokchi ma'lumotini tuzatadi (xato kiritilgan ism, telefon, sinf). Faqat admin; audit'ga faqat o'zgargan maydon nomlari yoziladi. */
+export async function updateParticipantAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireAdmin({ adminOnly: true });
+  const parsed = participantEditSchema.safeParse({ userId: formData.get('userId'), name: formData.get('name'), phone: formData.get('phone'), grade: formData.get('grade') });
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Ma'lumot noto'g'ri");
+  const { userId, name, phone, grade } = parsed.data;
+
+  const db = createAdminClient();
+  const { data: before } = await db.from('profiles').select('name, phone, grade').eq('id', userId).eq('role', 'student').maybeSingle();
+  if (!before) return fail('Ishtirokchi topilmadi');
+  const changed = (['name', 'phone', 'grade'] as const).filter((k) => before[k] !== { name, phone, grade }[k]);
+  if (changed.length === 0) return { ok: true, message: "O'zgarish yo'q" };
+
+  const { error } = await db.from('profiles').update({ name, phone, grade }).eq('id', userId).eq('role', 'student');
+  if (error) return fail(error.message);
+  await audit(actor.id, 'participant.update', 'profile', userId, { fields: changed });
+  refreshAdmin();
+  return { ok: true, message: "Ma'lumot saqlandi" };
+}
+
+/** Ishtirokchini va uning barcha ma'lumotini (urinishlar, mashqlar, xabarlar) o'chiradi. Qaytarib bo'lmaydi. Faqat admin. */
+export async function deleteParticipantAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireAdmin({ adminOnly: true });
+  const id = String(formData.get('userId') ?? '');
+  if (!uuid.safeParse(id).success) return fail("Noto'g'ri so'rov");
+  if (String(formData.get('confirm') ?? '').trim().toLowerCase() !== "o'chirish") return fail('Tasdiqlash so‘zi noto‘g‘ri');
+
+  const db = createAdminClient();
+  const { data: p } = await db.from('profiles').select('id').eq('id', id).eq('role', 'student').maybeSingle();
+  if (!p) return fail('Ishtirokchi topilmadi');
+  const { count } = await db.from('attempts').select('id', { count: 'exact', head: true }).eq('user_id', id);
+
+  const { error } = await db.auth.admin.deleteUser(id);
+  if (error) return fail(`O'chirib bo'lmadi: ${error.message}`);
+  await audit(actor.id, 'participant.delete', 'profile', id, { attempts: count ?? 0 });
+  refreshAdmin();
+  return { ok: true, message: "Ishtirokchi o'chirildi" };
+}
+
+/** Qotib qolgan (muddati o'tgan, yopilmagan) urinishni majburan yakunlaydi va ballaydi. Faqat admin. */
+export async function forceFinishAttemptAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireAdmin({ adminOnly: true });
+  const id = String(formData.get('attemptId') ?? '');
+  if (!uuid.safeParse(id).success) return fail("Noto'g'ri so'rov");
+  if (!(await rateLimit(`finish:${actor.id}`, 60, 600))) return tooMany;
+
+  const db = createAdminClient();
+  const { data: a } = await db.from('attempts').select('id, status').eq('id', id).maybeSingle();
+  if (!a) return fail('Urinish topilmadi');
+  if (a.status === 'submitted') return fail('Urinish allaqachon topshirilgan');
+
+  try {
+    const out = await finalizeAttempt(createSupabaseExamStore(db), id, { onlyIfExpired: false });
+    if (out.status !== 'submitted') return fail('Urinishni yopib bo‘lmadi');
+  } catch (e) {
+    return fail(`Ballashda xato: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  await audit(actor.id, 'attempt.force_finish', 'attempt', id);
+  refreshAdmin();
+  return { ok: true, message: 'Urinish yakunlandi va ballandi' };
+}
+
+// --- Xodimlar (faqat admin) ---
+
+const staffPassword = z
+  .string()
+  .min(10, 'Parol kamida 10 belgi bo‘lsin')
+  .max(100, 'Parol 100 belgidan oshmasin')
+  .refine((p) => /[A-Za-z]/.test(p) && /\d/.test(p), 'Parolda harf va raqam bo‘lsin');
+
+async function staffTarget(id: string) {
+  const db = createAdminClient();
+  const { data } = await db.from('profiles').select('id, role, name').eq('id', id).in('role', ['admin', 'editor']).maybeSingle();
+  return { db, target: data };
+}
+
+async function adminCount(): Promise<number> {
+  const { count } = await createAdminClient().from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'admin');
+  return count ?? 0;
+}
+
+export async function createStaffAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireAdmin({ adminOnly: true });
+  const parsed = z
+    .object({
+      email: z.email("Email noto'g'ri").transform((e) => e.trim().toLowerCase()),
+      name: z.string().transform(normalizeName).pipe(z.string().min(2, 'Ism kamida 2 belgi').max(80, 'Ism 80 belgidan oshmasin')),
+      role: z.enum(['admin', 'editor']),
+      password: staffPassword,
+    })
+    .safeParse({ email: formData.get('email'), name: formData.get('name'), role: formData.get('role'), password: formData.get('password') });
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Ma'lumot noto'g'ri");
+  if (!(await rateLimit(`staff:${actor.id}`, 20, 600))) return tooMany;
+
+  const { email, name, role, password } = parsed.data;
+  const db = createAdminClient();
+  const created = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name } });
+  if (created.error || !created.data.user) {
+    return fail(/already|registered|exists/i.test(created.error?.message ?? '') ? 'Bu email allaqachon ro‘yxatdan o‘tgan' : `Yaratib bo'lmadi: ${created.error?.message ?? "noma'lum xato"}`);
+  }
+  const id = created.data.user.id;
+  const { error } = await db.from('profiles').update({ role, name }).eq('id', id);
+  if (error) {
+    await db.auth.admin.deleteUser(id);
+    return fail(`Rolni belgilab bo'lmadi: ${error.message}`);
+  }
+  await audit(actor.id, 'staff.create', 'profile', id, { role });
+  refreshAdmin();
+  return { ok: true, message: `${role === 'admin' ? 'Admin' : 'Muharrir'} qo'shildi: ${email}. Parolni xavfsiz kanal orqali bering.` };
+}
+
+export async function setStaffRoleAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireAdmin({ adminOnly: true });
+  const id = String(formData.get('userId') ?? '');
+  const role = String(formData.get('role') ?? '');
+  if (!uuid.safeParse(id).success || (role !== 'admin' && role !== 'editor')) return fail("Noto'g'ri so'rov");
+  if (id === actor.id) return fail("O'z rolingizni o'zgartirib bo'lmaydi");
+
+  const { db, target } = await staffTarget(id);
+  if (!target) return fail('Xodim topilmadi');
+  if (target.role === role) return { ok: true, message: "O'zgarish yo'q" };
+  if (target.role === 'admin' && (await adminCount()) <= 1) return fail("Oxirgi adminni pasaytirib bo'lmaydi");
+
+  const { error } = await db.from('profiles').update({ role }).eq('id', id);
+  if (error) return fail(error.message);
+  await audit(actor.id, 'staff.role', 'profile', id, { from: target.role, to: role });
+  refreshAdmin();
+  return { ok: true, message: role === 'admin' ? 'Admin qilindi' : 'Muharrir qilindi' };
+}
+
+export async function resetStaffPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireAdmin({ adminOnly: true });
+  const id = String(formData.get('userId') ?? '');
+  const pw = staffPassword.safeParse(formData.get('password'));
+  if (!uuid.safeParse(id).success) return fail("Noto'g'ri so'rov");
+  if (!pw.success) return fail(pw.error.issues[0]?.message ?? "Parol noto'g'ri");
+  if (!(await rateLimit(`staff:${actor.id}`, 20, 600))) return tooMany;
+
+  const { db, target } = await staffTarget(id);
+  if (!target) return fail('Xodim topilmadi');
+  const { error } = await db.auth.admin.updateUserById(id, { password: pw.data });
+  if (error) return fail(`Parolni almashtirib bo'lmadi: ${error.message}`);
+  await audit(actor.id, 'staff.password', 'profile', id);
+  return { ok: true, message: 'Yangi parol o‘rnatildi. Uni xavfsiz kanal orqali bering.' };
+}
+
+export async function removeStaffAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireAdmin({ adminOnly: true });
+  const id = String(formData.get('userId') ?? '');
+  if (!uuid.safeParse(id).success) return fail("Noto'g'ri so'rov");
+  if (id === actor.id) return fail("O'zingizni olib tashlab bo'lmaydi");
+
+  const { db, target } = await staffTarget(id);
+  if (!target) return fail('Xodim topilmadi');
+  if (target.role === 'admin' && (await adminCount()) <= 1) return fail("Oxirgi adminni olib tashlab bo'lmaydi");
+
+  const { error } = await db.auth.admin.deleteUser(id);
+  if (error) return fail(`Olib tashlab bo'lmadi: ${error.message}`);
+  await audit(actor.id, 'staff.remove', 'profile', id, { role: target.role });
+  refreshAdmin();
+  return { ok: true, message: 'Xodim olib tashlandi' };
+}
+
+/** Joriy xodim o'z parolini almashtiradi (eski parol tekshiriladi). */
+export async function changeOwnPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireAdmin();
+  const current = String(formData.get('current') ?? '');
+  const pw = staffPassword.safeParse(formData.get('password'));
+  if (!pw.success) return fail(pw.error.issues[0]?.message ?? "Parol noto'g'ri");
+  if (formData.get('password') !== formData.get('repeat')) return fail('Yangi parol ikki marta bir xil kiritilmadi');
+  if (!(await rateLimit(`acct:${actor.id}`, 10, 900, { failClosed: true }))) return tooMany;
+
+  const supabase = await createClient();
+  const check = await supabase.auth.signInWithPassword({ email: actor.email, password: current });
+  if (check.error) return fail("Joriy parol noto'g'ri");
+  const { error } = await supabase.auth.updateUser({ password: pw.data });
+  if (error) return fail(`Parolni almashtirib bo'lmadi: ${error.message}`);
+  await audit(actor.id, 'account.password', 'profile', actor.id);
+  return { ok: true, message: 'Parol almashtirildi' };
 }

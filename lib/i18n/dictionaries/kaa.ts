@@ -339,6 +339,27 @@ export const kaa: Dict = {
     },
   },
 
+  report: {
+    button: "Sorawda qátelik bar",
+    title: "Sorawda qátelik bar ma?",
+    note: "Túsinik (ixtiyariy)",
+    send: "Jiberiw",
+    thanks: "Raxmet! Xabarıńız tekserwshige jiberildi.",
+    reason: {
+      wrong_key: "Juwap kilti qátelik",
+      wrong_text: "Soraw tekstinde qátelik",
+      wrong_translation: "Awdarmada qátelik",
+      figure: "Sızılma yamasa súwret menen mashqala",
+      other: "Basqa",
+    },
+    err: {
+      limit: "Búgin júdá kóp xabar jiberdińiz. Erteń urınıp kóriń.",
+      unavailable: "Bul soraw haqqında xabar jiberiw múmkin emes.",
+      auth: "Qayta kiriw kerek.",
+      error: "Jiberiw múmkin bolmadı. Qayta urınıp kóriń.",
+    },
+  },
+
   // Rasmiy mazmun elementlari nomlari (config/elements.ts); kaa tarjimasi mutaxassis tekshiruvini kutadi
   elements: {
     e11: "Natural sanlar",
