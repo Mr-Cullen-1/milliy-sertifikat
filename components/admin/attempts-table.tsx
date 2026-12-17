@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { levelLabel, SUBMIT_REASON } from '@/lib/admin/labels';
-import { fmtDateTime, fmtMinutes } from '@/lib/admin/format';
+import { fmtDateTime, fmtMinutes, showPhone } from '@/lib/admin/format';
 import type { AttemptRow } from '@/lib/admin/schemas';
-import { AttemptStatusBadge, Badge, linkClass, Num, Row, Table } from './ui';
+import { AttemptStatusBadge, Avatar, Badge, linkClass, Num, Row, Table } from './ui';
 
 const STUCK_AFTER_MS = 15 * 60 * 1000;
 
@@ -15,7 +15,7 @@ const spent = (a: AttemptRow): string => (a.submitted_at ? fmtMinutes(Math.round
  * Urinishlar jadvali: boshqaruv paneli (ixcham) va natijalar sahifasida (to'liq) bitta komponent.
  * Qator bosilsa urinish tafsiloti ochiladi; ismdan ishtirokchi profiliga o'tiladi.
  */
-export function AttemptsTable({ rows, compact = false, empty }: { rows: AttemptRow[]; compact?: boolean; empty?: React.ReactNode }) {
+export function AttemptsTable({ rows, compact = false, empty, isAdmin = false }: { rows: AttemptRow[]; compact?: boolean; empty?: React.ReactNode; isAdmin?: boolean }) {
   const columns = compact
     ? ['Ishtirokchi', 'Variant', 'Holat', { label: 'Ball', right: true }, 'Daraja', 'Boshlangan']
     : ['Ishtirokchi', 'Telefon', 'Sinf', 'Variant', 'Holat', { label: 'Xom / maks', right: true }, { label: 'Ball', right: true }, 'Daraja', 'Sarflangan', { label: 'Tab', right: true }, 'Sabab', 'Boshlangan'];
@@ -27,16 +27,19 @@ export function AttemptsTable({ rows, compact = false, empty }: { rows: AttemptR
         return (
           <Row key={a.id} href={`/admin/attempts/${a.id}`} tone={stuck ? 'warn' : undefined}>
             <td>
-              <Link href={`/admin/participants/${a.user_id}`} className={linkClass}>
-                {a.name || '—'}
-              </Link>
+              <span className="inline-flex items-center gap-2.5">
+                <Avatar name={a.name || '?'} />
+                <Link href={`/admin/participants/${a.user_id}`} className={linkClass}>
+                  {a.name || '—'}
+                </Link>
+              </span>
               {a.is_tester && (
                 <span className="ml-1.5">
                   <Badge>test</Badge>
                 </span>
               )}
             </td>
-            {!compact && <td className="whitespace-nowrap">{a.phone ?? '—'}</td>}
+            {!compact && <td className="whitespace-nowrap">{showPhone(a.phone, isAdmin)}</td>}
             {!compact && <td>{a.grade ?? '—'}</td>}
             <td>{a.exam_code ?? a.exam_title}</td>
             <td className="whitespace-nowrap">

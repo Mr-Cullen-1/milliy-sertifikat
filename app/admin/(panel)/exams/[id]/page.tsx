@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { Badge, Card, EXAM_STATUS, linkClass, LinkBtn, Meta, Notice, Num, PageHeader, Row, Stat, Table } from '@/components/admin/ui';
+import { Badge, Card, DifficultyBadge, EXAM_STATUS, linkClass, LinkBtn, Notice, Num, PageHeader, RateBar, Row, SegTabs, StatStrip, Table } from '@/components/admin/ui';
 import { BlockSkeleton } from '@/components/page-skeleton';
-import { first, fmtDateTime, fmtPct, fmtSeconds, pct, uuidLike } from '@/lib/admin/format';
+import { first, fmtDateTime, fmtSeconds, pct, strParam, uuidLike } from '@/lib/admin/format';
 import { blockLabel, SECTION_SHORT } from '@/lib/admin/labels';
 import { examItemStatsSchema } from '@/lib/admin/schemas';
 import { requireAdmin } from '@/lib/auth/admin';
@@ -14,8 +14,8 @@ import { ExamActions } from '../exam-actions';
 const EXPECTED: Record<'L1' | 'L2' | 'L3', { min: number; max: number }> = { L1: { min: 45, max: 100 }, L2: { min: 20, max: 90 }, L3: { min: 0, max: 75 } };
 const MIN_SAMPLE = 10;
 
-async function AdminExamDetailContent({ params }: PageProps<'/admin/exams/[id]'>) {
-  const [{ id }, admin] = await Promise.all([params, requireAdmin()]);
+async function AdminExamDetailContent({ params, searchParams }: PageProps<'/admin/exams/[id]'>) {
+  const [{ id }, sp, admin] = await Promise.all([params, searchParams, requireAdmin()]);
   if (!uuidLike(id)) notFound();
 
   const supabase = await createClient();
@@ -40,20 +40,23 @@ async function AdminExamDetailContent({ params }: PageProps<'/admin/exams/[id]'>
   const e = exam.data;
   const minutes = first(e.exam_formats)?.duration_min ?? 150;
   const st = EXAM_STATUS[e.status]!;
-  const rows = items.data ?? [];
+  const allRows = items.data ?? [];
+  const typeParam = strParam(sp.type);
+  const type = typeParam === 'y1' || typeParam === 'y2' || typeParam === 'o' ? typeParam : undefined;
+  const rows = type ? allRows.filter((it) => it.section === type) : allRows;
   const submitted = Math.max(0, ...[...stats.values()].map((s) => s.submitted));
 
   const bySection = { y1: 0, y2: 0, o: 0 };
   let missingKeys = 0;
   let archivedQs = 0;
-  for (const it of rows) {
+  for (const it of allRows) {
     bySection[it.section] += 1;
     const q = first(it.questions);
     if (!q || !first(q.question_keys)) missingKeys += 1;
     if (q?.status === 'archived') archivedQs += 1;
   }
   const checks = [
-    { ok: rows.length === 45, text: `Topshiriqlar soni: ${rows.length} / 45` },
+    { ok: allRows.length === 45, text: `Topshiriqlar soni: ${allRows.length} / 45` },
     { ok: bySection.y1 === 32 && bySection.y2 === 3 && bySection.o === 10, text: `Bo'limlar: Y-1 ${bySection.y1}/32 · Y-2 ${bySection.y2}/3 · O ${bySection.o}/10` },
     { ok: missingKeys === 0, text: missingKeys ? `${missingKeys} ta savolning kaliti yo'q` : 'Hamma savolning kaliti bor' },
     { ok: archivedQs === 0, text: archivedQs ? `${archivedQs} ta savol arxivlangan` : 'Arxivlangan savol yo\'q' },
@@ -63,20 +66,25 @@ async function AdminExamDetailContent({ params }: PageProps<'/admin/exams/[id]'>
     <>
       <PageHeader
         title={`${e.code ? `${e.code} · ` : ''}${e.title}`}
+        description={`${e.published_at ? `${fmtDateTime(e.published_at)} da nashr qilingan` : 'Hali nashr qilinmagan'} · yaratilgan ${fmtDateTime(e.created_at)}`}
         crumbs={[{ label: 'Imtihonlar', href: '/admin/exams' }, { label: e.code ?? e.title }]}
       >
-        <Badge tone={st.tone}>{st.label}</Badge>
+        <Badge dot tone={st.tone}>
+          {st.label}
+        </Badge>
         <LinkBtn href={`/admin/exams/${id}/preview`}>Talaba ko&apos;rinishida ko&apos;rish</LinkBtn>
         <LinkBtn href={`/admin/attempts?exam=${id}`}>Urinishlar</LinkBtn>
         {admin.role === 'admin' && <ExamActions examId={id} status={e.status} size="md" />}
       </PageHeader>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Topshiriqlar" value={rows.length} />
-        <Stat label="Vaqt" value={`${minutes} daq`} />
-        <Stat label="Topshirilgan urinishlar" value={submitted} hint="haqiqiy ishtirokchilar" />
-        <Stat label="Nashr vaqti" value={<span className="text-[18px]">{fmtDateTime(e.published_at)}</span>} hint={`yaratilgan ${fmtDateTime(e.created_at)}`} />
-      </div>
+      <StatStrip
+        items={[
+          { label: 'Topshiriqlar', value: allRows.length, unit: 'ta', hint: `Y-1 ${bySection.y1} · Y-2 ${bySection.y2} · O ${bySection.o}` },
+          { label: 'Vaqt', value: minutes, unit: 'daqiqa' },
+          { label: 'Topshirilgan urinishlar', value: submitted, hint: 'haqiqiy ishtirokchilar' },
+          { label: 'Kalitlar', value: missingKeys ? `${missingKeys} ta yo'q` : 'hammasi bor', hint: archivedQs ? `${archivedQs} ta savol arxivlangan` : undefined },
+        ]}
+      />
 
       {e.status === 'draft' && (
         <Card title="Nashrga tayyorlik" description="Nashr paytida tizim shularni (va bo'limlar bo'yicha mavzu sonlarini) qayta tekshiradi.">
@@ -96,7 +104,18 @@ async function AdminExamDetailContent({ params }: PageProps<'/admin/exams/[id]'>
       )}
 
       <Card
-        title="Topshiriqlar va haqiqiy natijalar"
+        title="Savollar bo'yicha natijalar"
+        actions={
+          <SegTabs
+            label="Topshiriq turi"
+            items={[
+              { label: 'Barchasi', href: `/admin/exams/${id}`, active: !type, count: allRows.length },
+              { label: 'Y-1', href: `/admin/exams/${id}?type=y1`, active: type === 'y1', count: bySection.y1 },
+              { label: 'Y-2', href: `/admin/exams/${id}?type=y2`, active: type === 'y2', count: bySection.y2 },
+              { label: 'O', href: `/admin/exams/${id}?type=o`, active: type === 'o', count: bySection.o },
+            ]}
+          />
+        }
         description={
           <>
             Haqiqiy ishtirokchilar bo&apos;yicha (test akkauntlarsiz). <Badge tone="orange">tekshiring</Badge> belgisi: kamida {MIN_SAMPLE} ta javob bo&apos;lib, natija kutilgan qiyinlikdan keskin farq qilsa yoki ko&apos;pchilik kalitdan boshqa variantni tanlagan bo&apos;lsa. Chegaralar taxminiy.
@@ -104,7 +123,7 @@ async function AdminExamDetailContent({ params }: PageProps<'/admin/exams/[id]'>
         }
       >
         <Table
-          columns={['#', 'Tur', "Bo'lim", 'Mavzu', 'Qiyinlik', 'ID', { label: 'Javob', right: true }, { label: "To'g'ri", right: true }, { label: "O'rt. vaqt", right: true }, 'Variantlar', 'Belgi']}
+          columns={['#', 'Tur', "Bo'lim", 'Mavzu', 'Qiyinlik', 'ID', { label: 'Javob', right: true }, "To'g'ri javoblar", { label: "O'rt. vaqt", right: true }, 'Variantlar', 'Belgi']}
           caption="Variant topshiriqlari"
           empty={rows.length === 0 ? "Topshiriq yo'q" : undefined}
         >
@@ -133,7 +152,9 @@ async function AdminExamDetailContent({ params }: PageProps<'/admin/exams/[id]'>
                   {q ? blockLabel(q.block_id) : '—'}
                 </td>
                 <td>{q?.primary_topic_id ?? '—'}</td>
-                <td>{q?.difficulty ?? '—'}</td>
+                <td>
+                  <DifficultyBadge level={q?.difficulty} />
+                </td>
                 <td>
                   <Link href={`/admin/questions/${it.question_id}`} className={linkClass}>
                     {q?.external_id ?? it.question_id.slice(0, 8)}
@@ -145,7 +166,9 @@ async function AdminExamDetailContent({ params }: PageProps<'/admin/exams/[id]'>
                   )}
                 </td>
                 <Num>{answered}</Num>
-                <Num>{s ? fmtPct(s.correct, s.answered) : '—'}</Num>
+                <td>
+                  <RateBar value={rate} warn={flags.length > 0} />
+                </td>
                 <Num>{fmtSeconds(s?.avg_time)}</Num>
                 <td className="text-[13px] whitespace-nowrap text-muted">
                   {choices.length === 0
@@ -166,15 +189,6 @@ async function AdminExamDetailContent({ params }: PageProps<'/admin/exams/[id]'>
         </p>
       </Card>
 
-      <Card title="Ma'lumot">
-        <Meta
-          items={[
-            { label: 'ID', value: <code className="text-[12px]">{id}</code> },
-            { label: 'Y-1 / Y-2 / O', value: `${bySection.y1} / ${bySection.y2} / ${bySection.o}` },
-            { label: 'Kalitlar', value: missingKeys ? `${missingKeys} ta yo'q` : 'hammasi bor' },
-          ]}
-        />
-      </Card>
     </>
   );
 }

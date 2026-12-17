@@ -45,7 +45,7 @@ async function AdminAttemptsPageContent({ searchParams }: PageProps<'/admin/atte
       <PageHeader title="Natijalar (urinishlar)" description="Barcha urinishlar. Qatorni bosing: savolma-savol javoblar, vaqt va kalit ko'rinadi.">
         {admin.role === 'admin' && (
           <LinkBtn href={`/admin/attempts/export${exportQs ? `?${exportQs}` : ''}`} download>
-            CSV yuklab olish
+            CSV yuklab olish{data.total > 0 ? ` (${data.total} qator${active.length ? ", joriy filtr bilan" : ""})` : ''}
           </LinkBtn>
         )}
       </PageHeader>
@@ -71,7 +71,7 @@ async function AdminAttemptsPageContent({ searchParams }: PageProps<'/admin/atte
       </FilterBar>
 
       <Pager basePath="/admin/attempts" params={params} page={page} total={data.total} pageSize={PAGE_SIZE} />
-      <AttemptsTable rows={data.rows} empty="Urinish topilmadi: filtrlarni tozalab ko‘ring" />
+      <AttemptsTable isAdmin={admin.role === 'admin'} rows={data.rows} empty="Urinish topilmadi: filtrlarni tozalab ko‘ring" />
       <Pager basePath="/admin/attempts" params={params} page={page} total={data.total} pageSize={PAGE_SIZE} />
     </>
   );

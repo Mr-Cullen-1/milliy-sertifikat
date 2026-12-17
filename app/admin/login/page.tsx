@@ -1,37 +1,48 @@
+import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import { Art } from '@/components/art';
+import { ICONS } from '@/components/admin/icons';
 import { getAdmin } from '@/lib/auth/admin';
 import { AdminLoginForm } from './login-form';
 
-const FEATURES = [
-  'Statistika: kohortlar, voronka, Veb/Android',
-  'Variantlarni nashr etish va arxivlash',
-  "Savollar, mashq zaxirasi va savol xabarlari",
-  'Ishtirokchilar, natijalar va audit jurnali',
-];
-
 export default async function AdminLoginPage() {
   if (await getAdmin()) redirect('/admin');
+  const Shield = ICONS.audit;
   return (
-    <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
-      <main className="mx-auto grid w-full max-w-[1100px] flex-1 content-center items-center gap-8 px-4 py-8 sm:px-6 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(380px,440px)] lg:gap-16 lg:overflow-y-auto">
-        <section className="flex flex-col gap-5">
-          <p className="text-[15px] font-extrabold text-brand-ink">Milliy sertifikat · Admin</p>
-          <h1 className="font-heading text-[34px] leading-[42px] font-semibold text-ink lg:text-[44px] lg:leading-[52px]">Boshqaruv paneliga kirish</h1>
-          <p className="max-w-[480px] text-[17px] leading-7 font-semibold text-muted">Faqat platforma ma&apos;muriyati uchun.</p>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {FEATURES.map((f, i) => (
-              <li key={i} className="flex items-start gap-3 rounded-2xl border-2 border-b-[5px] border-line-strong bg-white px-4 py-3 shadow-card">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-[9px] bg-brand text-[14px] font-black text-white">{i + 1}</span>
-                <span className="text-[15px] leading-6 font-bold text-ink">{f}</span>
-              </li>
-            ))}
-          </ul>
-          <Art name="mascot-laptop" width={150} className="hidden lg:block" />
-        </section>
-        <section className="rounded-3xl border-2 border-b-[6px] border-line-strong bg-white p-5 shadow-card sm:p-6">
+    <div className="grid min-h-dvh bg-white lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:p-3">
+      <section className="relative hidden flex-col rounded-[28px] bg-[#f0ebff] p-10 lg:flex">
+        <div className="flex items-center gap-2.5">
+          <Image src="/brand/aplus-mock-icon.png" alt="" width={44} height={44} className="size-11 rounded-xl" priority />
+          <span className="font-heading text-[22px] font-bold tracking-tight text-ink">A+ Mock</span>
+        </div>
+        <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
+          <Art name="mascot-laptop" width={300} priority />
+          <div className="flex flex-col gap-2">
+            <h2 className="font-heading text-[30px] leading-9 font-semibold tracking-tight text-ink">Milliy sertifikat · Matematika</h2>
+            <p className="text-[16px] leading-6 font-medium text-muted">
+              Imtihonlar, savollar va natijalarni
+              <br />
+              bir joyda boshqaring.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <main className="flex items-center justify-center px-5 py-10 sm:px-8">
+        <div className="flex w-full max-w-[420px] flex-col gap-8">
+          <div className="flex items-center gap-2.5 lg:hidden">
+            <Image src="/brand/aplus-mock-icon.png" alt="" width={40} height={40} className="size-10 rounded-xl" priority />
+            <span className="font-heading text-[20px] font-bold tracking-tight text-ink">A+ Mock</span>
+          </div>
+          <div className="flex flex-col gap-3">
+            <span className="flex size-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+              <Shield width={24} height={24} />
+            </span>
+            <h1 className="font-heading text-[32px] leading-10 font-semibold tracking-tight text-ink">Panelga kirish</h1>
+            <p className="text-[15px] font-medium text-muted">Administrator va muharrirlar uchun</p>
+          </div>
           <AdminLoginForm />
-        </section>
+        </div>
       </main>
     </div>
   );

@@ -1,27 +1,38 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { AttemptsTable } from '@/components/admin/attempts-table';
-import { HBars } from '@/components/admin/charts';
-import { Badge, Card, EXAM_STATUS, linkClass, Notice, PageHeader, Stat } from '@/components/admin/ui';
+import { AreaChart, Donut, HBars, Sparkline } from '@/components/admin/charts';
+import { ICONS } from '@/components/admin/icons';
+import { Badge, btn, Card, EXAM_STATUS, linkClass, Notice, PageHeader, Stat } from '@/components/admin/ui';
 import { BlockSkeleton } from '@/components/page-skeleton';
+import { addDays, fmtInt, todayTashkent } from '@/lib/admin/format';
 import { LEVEL_ORDER, levelLabel } from '@/lib/admin/labels';
-import { attemptsPageSchema, overviewSchema } from '@/lib/admin/schemas';
+import { attemptsPageSchema, overviewSchema, statsSchema } from '@/lib/admin/schemas';
 import { createClient } from '@/lib/supabase/server';
+
+const LEVEL_COLOR: Record<string, string> = { 'A+': '#4b2fd0', A: '#6c47ff', 'B+': '#a78bfa', B: '#f57c2b', 'C+': '#fdba74', C: '#34b393', none: '#b8b6c9' };
+const DAYS = 7;
 
 async function AdminDashboardContent({ searchParams }: PageProps<'/admin'>) {
   const supabase = await createClient();
-  const [params, overviewRes, recentRes] = await Promise.all([
+  const today = todayTashkent();
+  const [params, overviewRes, statsRes, recentRes] = await Promise.all([
     searchParams,
     supabase.rpc('admin_overview'),
+    supabase.rpc('admin_stats', { p_from: addDays(today, -(DAYS - 1)), p_to: today, p_include_test: false }),
     supabase.rpc('admin_attempts', { p_limit: 8, p_offset: 0, p_hide_test: true }),
   ]);
   if (overviewRes.error) throw new Error(`admin_overview: ${overviewRes.error.message}`);
+  if (statsRes.error) throw new Error(`admin_stats: ${statsRes.error.message}`);
   if (recentRes.error) throw new Error(`admin_attempts: ${recentRes.error.message}`);
 
   const o = overviewSchema.parse(overviewRes.data);
   const recent = attemptsPageSchema.parse(recentRes.data);
-  const maxLevel = Math.max(1, ...Object.values(o.levels));
+  const st = statsSchema.parse(statsRes.data);
+  const daily = st.daily.map((d) => ({ ...d, new_users: d.new_web + d.new_android + d.new_unknown }));
+  const sum = (k: 'new_users' | 'attempts') => daily.reduce((t, d) => t + d[k], 0);
   const byStatus = (s: 'draft' | 'published' | 'archived') => o.exams.filter((e) => e.status === s);
+  const levelSlices = LEVEL_ORDER.map((l) => ({ label: levelLabel(l), value: o.levels[l] ?? 0, color: LEVEL_COLOR[l]! }));
   const scored = o.exams.filter((e) => e.avg_scaled !== null && e.submitted > 0);
 
   const attention: { key: string; tone: 'warn' | 'danger'; text: string; href: string }[] = [];
@@ -33,13 +44,13 @@ async function AdminDashboardContent({ searchParams }: PageProps<'/admin'>) {
     <>
       {params.denied && <Notice tone="danger">Bu amal faqat admin roli uchun.</Notice>}
       <PageHeader
-        title="Boshqaruv paneli"
-        description={
-          <>
-            Faqat haqiqiy ishtirokchilar hisobga olinadi: test akkauntlar va xodimlarning {o.test_attempts} ta urinishi chiqarib tashlangan.
-          </>
-        }
-      />
+        title="Boshqaruv"
+        description={`Milliy sertifikat imtihonlari bo'yicha umumiy ko'rsatkichlar. Faqat haqiqiy ishtirokchilar: test akkauntlar va xodimlarning ${o.test_attempts} ta urinishi chiqarib tashlangan.`}
+      >
+        <Link href="/admin/import" className={btn('primary')}>
+          <ICONS.upload width={16} height={16} /> Variant yuklash
+        </Link>
+      </PageHeader>
 
       {attention.length > 0 && (
         <section aria-label="Diqqat talab qiladi" className="flex flex-col gap-2">
@@ -53,18 +64,53 @@ async function AdminDashboardContent({ searchParams }: PageProps<'/admin'>) {
         </section>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Ishtirokchilar" value={o.participants} href="/admin/participants?tester=hide" />
-        <Stat label="Hozir imtihonda" value={o.attempts_active} href="/admin/attempts?status=in_progress" hint={o.stuck_attempts ? `${o.stuck_attempts} tasi qotib qolgan` : undefined} tone={o.stuck_attempts ? 'warn' : 'default'} />
-        <Stat label="Topshirilgan" value={o.attempts_submitted} href="/admin/attempts?status=submitted&hide_test=1" hint={`oxirgi 24 soatda boshlangan: ${o.attempts_24h}`} />
-        <Stat label="O'rtacha ball (taxminiy)" value={o.avg_scaled ?? '—'} hint="75 ballik shkala" />
-        <Stat label="Mock savollari" value={o.questions.total} href="/admin/questions?pool=exam" hint={`nashr etilgan ${o.questions.published} · qoralama ${o.questions.draft}`} />
-        <Stat label="Mashq savollari" value={o.practice.total} href="/admin/practice" hint={`nashr etilgan ${o.practice.published}`} />
-        <Stat label="Mashq (7 kun)" value={o.practice.sessions_7d} href="/admin/practice" hint="boshlangan sessiyalar" />
-        <Stat label="Ochiq xabarlar" value={o.open_reports} href="/admin/reports" tone={o.open_reports ? 'warn' : 'default'} hint="savollar bo'yicha" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat
+          label="Ishtirokchilar"
+          value={fmtInt(o.participants)}
+          href="/admin/participants?tester=hide"
+          icon={<ICONS.users />}
+          hint={<span className="text-success-ink">+{sum('new_users')} oxirgi {DAYS} kunda</span>}
+          chart={<Sparkline values={daily.map((d) => d.new_users)} label="Kunlik yangi ishtirokchilar" />}
+        />
+        <Stat
+          label="Hozir imtihonda"
+          value={o.attempts_active}
+          href="/admin/attempts?status=in_progress"
+          icon={<ICONS.signal />}
+          iconTone="orange"
+          tone={o.stuck_attempts ? 'warn' : 'default'}
+          hint={o.stuck_attempts ? `${o.stuck_attempts} tasi qotib qolgan` : `${byStatus('published').length} ta ochiq variant`}
+        />
+        <Stat
+          label="Topshirilgan ishlar"
+          value={fmtInt(o.attempts_submitted)}
+          href="/admin/attempts?status=submitted&hide_test=1"
+          icon={<ICONS.check />}
+          iconTone="green"
+          hint={`oxirgi 24 soatda boshlangan: ${o.attempts_24h}`}
+          chart={<Sparkline values={daily.map((d) => d.attempts)} color="#2fa84f" label="Kunlik boshlangan urinishlar" />}
+        />
+        <Stat label="O'rtacha ball" value={o.avg_scaled ?? '—'} unit="/ 75" icon={<ICONS.award />} iconTone="blue" hint="taxminiy natija" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+        <Card title="Imtihonlar faolligi" description={`Oxirgi ${DAYS} kun, Toshkent vaqti bilan. Test akkauntlar kirmaydi.`}>
+          <AreaChart
+            title="Kunlik faollik"
+            rows={daily}
+            series={[
+              { key: 'attempts', label: 'Mock urinishlari', color: '#6c47ff' },
+              { key: 'practice', label: 'Mashq sessiyalari', color: '#f57c2b' },
+            ]}
+          />
+        </Card>
+        <Card title="Darajalar taqsimoti" description="Barcha topshirilgan ishlar, taxminiy daraja bo'yicha.">
+          <Donut slices={levelSlices} centerLabel="natija" />
+        </Card>
+      </div>
+
+      <div className="grid gap-4">
         <Card
           title="Variantlar"
           description="Holat bo'yicha; batafsil jadval va amallar «Imtihonlar» bo'limida."
@@ -95,12 +141,6 @@ async function AdminDashboardContent({ searchParams }: PageProps<'/admin'>) {
           <p className="text-[12px] font-medium text-muted">Chiziq: variant bo&apos;yicha o&apos;rtacha taxminiy ball (75 dan) va topshirilgan urinishlar soni.</p>
         </Card>
 
-        <Card title="Darajalar taqsimoti" description="Topshirilgan urinishlar, taxminiy daraja bo'yicha.">
-          <HBars
-            empty="Hali natija yo'q"
-            rows={LEVEL_ORDER.filter((l) => l in o.levels).map((l) => ({ label: levelLabel(l), value: o.levels[l] ?? 0, max: maxLevel, bg: 'bg-brand' }))}
-          />
-        </Card>
       </div>
 
       <Card

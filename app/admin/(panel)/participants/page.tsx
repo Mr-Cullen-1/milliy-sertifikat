@@ -4,7 +4,7 @@ import { CreateTesterForm, ParticipantActions } from '@/components/admin/partici
 import { Badge, Card, FilterBar, InputField, linkClass, LinkBtn, Num, PageHeader, Pager, Row, SelectField, Table } from '@/components/admin/ui';
 import { BlockSkeleton } from '@/components/page-skeleton';
 import { GRADES } from '@/config/participant';
-import { fmtDateTime, pageParam, strParam } from '@/lib/admin/format';
+import { fmtDateTime, pageParam, showPhone, strParam } from '@/lib/admin/format';
 import { platformLabel, PLATFORM_LABEL } from '@/lib/admin/labels';
 import { PAGE_SIZE, participantsPageSchema } from '@/lib/admin/schemas';
 import { requireAdmin } from '@/lib/auth/admin';
@@ -57,7 +57,7 @@ async function AdminParticipantsPageContent({ searchParams }: PageProps<'/admin/
       <PageHeader title="Ishtirokchilar" description="Qatorni bosing: ishtirokchi profili, urinishlari va mashqlari.">
         {isAdmin && (
           <LinkBtn href={`/admin/participants/export${exportQs ? `?${exportQs}` : ''}`} download>
-            CSV yuklab olish
+            CSV yuklab olish{data.total > 0 ? ` (${data.total} qator${active.length ? ", joriy filtr bilan" : ""})` : ''}
           </LinkBtn>
         )}
       </PageHeader>
@@ -141,7 +141,7 @@ async function AdminParticipantsPageContent({ searchParams }: PageProps<'/admin/
                 </span>
               )}
             </td>
-            <td className="whitespace-nowrap">{p.phone ?? '—'}</td>
+            <td className="whitespace-nowrap">{showPhone(p.phone, isAdmin)}</td>
             <td>{p.grade ?? '—'}</td>
             <td>{p.lang?.toUpperCase() ?? '—'}</td>
             <td>{platformLabel(p.platform)}</td>

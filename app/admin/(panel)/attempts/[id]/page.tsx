@@ -5,7 +5,7 @@ import { isStuck } from '@/components/admin/attempts-table';
 import { ConfirmAction } from '@/components/admin/confirm';
 import { AttemptStatusBadge, Badge, Card, linkClass, Meta, Notice, Num, PageHeader, Row, Stat, Table } from '@/components/admin/ui';
 import { BlockSkeleton } from '@/components/page-skeleton';
-import { fmtDateTime, fmtMinutes, fmtPct, fmtSeconds, uuidLike } from '@/lib/admin/format';
+import { fmtDateTime, fmtMinutes, fmtPct, fmtSeconds, showPhone, uuidLike } from '@/lib/admin/format';
 import { blockLabel, levelLabel, SECTION_SHORT, SUBMIT_REASON } from '@/lib/admin/labels';
 import { describeKey, describeValue } from '@/lib/admin/question';
 import { attemptDetailSchema } from '@/lib/admin/schemas';
@@ -79,7 +79,7 @@ async function AdminAttemptDetailContent({ params }: PageProps<'/admin/attempts/
                 </Link>
               ),
             },
-            { label: 'Telefon / sinf', value: `${a.phone ?? '—'} · ${a.grade ?? '—'}` },
+            { label: 'Telefon / sinf', value: `${showPhone(a.phone, admin.role === 'admin')} · ${a.grade ?? '—'}` },
             {
               label: 'Variant',
               value: (

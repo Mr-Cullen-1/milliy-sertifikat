@@ -1,7 +1,7 @@
-import Link from 'next/link';
 import { Suspense } from 'react';
 import { DailyChart, Funnel, HBars, ScoreHistogram } from '@/components/admin/charts';
-import { Badge, btn, Card, EXAM_STATUS, Field, fieldClass, Num, Notice, PageHeader, Row, Stat, Table } from '@/components/admin/ui';
+import { ICONS } from '@/components/admin/icons';
+import { Badge, btn, Card, EXAM_STATUS, Field, fieldClass, Num, Notice, PageHeader, Row, SegTabs, Stat, Table } from '@/components/admin/ui';
 import { BlockSkeleton } from '@/components/page-skeleton';
 import { addDays, fmtDayShort, fmtMinutes, fmtPct, isDay, pct, strParam, todayTashkent } from '@/lib/admin/format';
 import { blockLabel, LEVEL_ORDER, levelLabel, PLATFORM_LABEL } from '@/lib/admin/labels';
@@ -58,12 +58,11 @@ async function AdminStatsContent({ searchParams }: PageProps<'/admin/stats'>) {
       />
 
       <section aria-label="Filtrlar" className="flex flex-col gap-3 rounded-xl border border-line bg-white p-3 shadow-[0_1px_2px_rgba(30,27,57,0.05)]">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {PRESETS.map((p) => (
-            <Link key={p.days} href={presetHref(p.days)} aria-current={activePreset === p.days ? 'true' : undefined} className={btn(activePreset === p.days ? 'accent' : 'secondary', 'sm')}>
-              {p.label}
-            </Link>
-          ))}
+        <div className="flex flex-wrap items-center gap-3">
+          <SegTabs label="Davr" items={PRESETS.map((p) => ({ label: p.label, href: presetHref(p.days), active: activePreset === p.days }))} />
+          <span className="text-[13px] font-semibold text-muted">
+            {from} – {to} · {days} kun, Toshkent vaqti
+          </span>
         </div>
         <form method="get" action="/admin/stats" className="flex flex-wrap items-end gap-3">
           <Field label="Boshlanishi">
@@ -99,11 +98,11 @@ async function AdminStatsContent({ searchParams }: PageProps<'/admin/stats'>) {
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Yangi ishtirokchilar" value={c.new_users} hint={`davrda ro'yxatdan o'tgan; jami ${c.total_users}`} />
-        <Stat label="Faol ishtirokchilar" value={c.active_users} hint={`davrda kamida bir marta mock/mashq boshlagan`} />
-        <Stat label="Boshlangan mocklar" value={c.attempts_started} hint={`topshirilgan: ${c.attempts_submitted} (${fmtPct(c.attempts_submitted, c.attempts_started)})`} />
-        <Stat label="O'rtacha ball (taxminiy)" value={c.avg_scaled ?? '—'} hint="75 ballik shkala" />
-        <Stat label="Mashq sessiyalari" value={c.practice_started} hint={`yakunlangan: ${c.practice_submitted} (${fmtPct(c.practice_submitted, c.practice_started)})`} />
+        <Stat icon={<ICONS.users />} label="Yangi ishtirokchilar" value={c.new_users} hint={`davrda ro'yxatdan o'tgan; jami ${c.total_users}`} />
+        <Stat icon={<ICONS.signal />} iconTone="orange" label="Faol ishtirokchilar" value={c.active_users} hint={`davrda kamida bir marta mock/mashq boshlagan`} />
+        <Stat icon={<ICONS.exam />} iconTone="blue" label="Boshlangan mocklar" value={c.attempts_started} hint={`topshirilgan: ${c.attempts_submitted} (${fmtPct(c.attempts_submitted, c.attempts_started)})`} />
+        <Stat icon={<ICONS.award />} iconTone="green" label="O'rtacha ball" value={c.avg_scaled ?? '—'} unit="/ 75" hint="taxminiy natija" />
+        <Stat icon={<ICONS.practice />} iconTone="orange" label="Mashq sessiyalari" value={c.practice_started} hint={`yakunlangan: ${c.practice_submitted} (${fmtPct(c.practice_submitted, c.practice_started)})`} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

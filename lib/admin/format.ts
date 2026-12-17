@@ -92,3 +92,14 @@ export const uuidLike = (v: string | undefined): v is string => !!v && /^[0-9a-f
 
 /** PostgREST embed: bitta yozuv yoki massiv bo'lib kelishi mumkin; birinchisini oladi. */
 export const first = <T>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
+
+/** Telefon raqami: faqat admin to'liq ko'radi; muharrirga oxirgi 4 raqam (ro'yxatda shaxsiy ma'lumot ortiqcha ochilmasin). */
+export const showPhone = (phone: string | null | undefined, isAdmin: boolean): string => {
+  if (!phone) return '—';
+  if (isAdmin) return phone;
+  const digits = phone.replace(/\D/g, '');
+  return digits.length >= 4 ? `••• •• ${digits.slice(-4, -2)} ${digits.slice(-2)}` : '•••';
+};
+
+/** Butun son: mingliklar bo'sh joy bilan (2 486). */
+export const fmtInt = (n: number | null | undefined): string => (n === null || n === undefined ? '—' : n.toLocaleString('ru-RU').replace(/\u00a0/g, '\u202f'));

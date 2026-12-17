@@ -5,7 +5,7 @@ import { DeleteParticipant, EditParticipantForm, ProToggle, TesterLinkButton } f
 import { isStuck } from '@/components/admin/attempts-table';
 import { AttemptStatusBadge, Badge, Card, Meta, Notice, Num, PageHeader, Row, Stat, Table } from '@/components/admin/ui';
 import { BlockSkeleton } from '@/components/page-skeleton';
-import { fmtDateTime, fmtPct, pct, uuidLike } from '@/lib/admin/format';
+import { fmtDateTime, fmtPct, pct, showPhone, uuidLike } from '@/lib/admin/format';
 import { blockLabel, levelLabel, platformLabel, PRACTICE_MODE } from '@/lib/admin/labels';
 import { participantDetailSchema } from '@/lib/admin/schemas';
 import { requireAdmin } from '@/lib/auth/admin';
@@ -49,7 +49,7 @@ async function AdminParticipantDetailContent({ params }: PageProps<'/admin/parti
       <Card>
         <Meta
           items={[
-            { label: 'Telefon', value: p.phone ?? '—' },
+            { label: 'Telefon', value: showPhone(p.phone, admin.role === 'admin') },
             { label: 'Sinf', value: p.grade ?? '—' },
             { label: 'Til', value: p.lang?.toUpperCase() ?? '—' },
             { label: 'Platforma', value: platformLabel(p.platform) },
