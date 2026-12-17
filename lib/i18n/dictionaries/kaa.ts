@@ -233,6 +233,12 @@ export const kaa: Dict = {
       errSave: 'Juwaplar ele saqlanbadı: internet baylanısın tekserip, qayta urınıp kóriń.',
       errSubmit: 'Tapsırıw múmkin bolmadı. Qayta urınıp kóriń.',
     },
+    reminder: {
+      title: "Imtihan tamamlanbaǵan",
+      lead: "Siz «{title}» imtihanın tamamlamadıńız. Shama menen {minutes} minut waqıt qaldı. Dawam etesiz be yamasa házir tapsırasız ba?",
+      resume: "Dawam etiw",
+      finish: "Tamamlaw",
+    },
   },
 
   answers: {

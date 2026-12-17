@@ -17,6 +17,7 @@ Reliz uchun kod tayyor; quyidagilar sizning hisoblaringiz va sozlamalaringiz bil
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key |
 | `SUPABASE_SECRET_KEY` | **Secret key** (faqat server; `NEXT_PUBLIC_` qo'shmang) |
 | `ALLOWED_FRAME_ANCESTORS` | (ixtiyoriy) ichki platforma iframe'i uchun: `https://ichki.platforma.uz` (bo'sh joy bilan bir nechta) |
+| `CRON_SECRET` | (tavsiya) kamida 16 belgili tasodifiy matn. Bo'lsa `GET /api/cron/finalize-expired` (sarlavha `Authorization: Bearer <CRON_SECRET>`) muddati o'tib yopilmay qolgan urinishlarni yakunlaydi. Shu manzilni tashqi rejalashtirgichdan har 5–10 daqiqada chaqiring (Vercel Cron, cron-job.org yoki GitHub Actions; Vercel Hobby'da cron kuniga bir marta bilan cheklangan). O'rnatilmasa marshrut 503 beradi |
 | `NEXT_PUBLIC_SITE_URL` | (ixtiyoriy) hozir ishlatilmaydi |
 | `NEXT_PUBLIC_PRO_URL` | (ixtiyoriy) Pro obunani rasmiylashtirish havolasi (to'lov/ichki platforma). Bo'lsa Pro oynasida "Obunani rasmiylashtirish" tugmasi chiqadi; bo'sh bo'lsa tugma ko'rsatilmaydi. Build vaqtida o'qiladi: o'zgargach qayta deploy qiling |
 
@@ -33,7 +34,7 @@ Reliz uchun kod tayyor; quyidagilar sizning hisoblaringiz va sozlamalaringiz bil
 
 ## 4. Chiqarishdan oldin tekshiruv (qo'lda)
 - [ ] `/start` → forma → `/exams` → A varianti → imtihon → natija (4 tilni almashtirib ko'ring).
-- [ ] Imtihonda: javob berish, sahifani yangilash (javoblar saqlanadi), internetni uzib/qaytarish (oflayn belgi, javoblar yo'qolmaydi), 5 daqiqa qolganda ogohlantirish, vaqt tugashi (avto-topshirish).
+- [ ] Imtihonda: javob berish, sahifani yangilash (javoblar saqlanadi), internetni uzib/qaytarish (oflayn belgi, javoblar yo'qolmaydi), 5 daqiqa qolganda ogohlantirish, vaqt tugashi (avto-topshirish); imtihon vaqtida ortga qaytib saytning boshqa sahifasiga o'tish: «Imtihon tugallanmagan» oynasi (Davom etish / Yakunlash).
 - [ ] Mobil ko'rinish (telefon, 390px).
 - [ ] `/dtm`, `/history`, `/mistakes`, `/privacy`.
 - [ ] Admin: boshqaruv paneli, natijalar, savol ko'rinishi, JSON yuklash (Tekshirish).

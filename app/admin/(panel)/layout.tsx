@@ -1,10 +1,12 @@
 import Link from 'next/link';
+import { after } from 'next/server';
 import type { ReactNode } from 'react';
 import { CommandPalette, SearchButton } from '@/components/admin/command-palette';
 import { ICONS } from '@/components/admin/icons';
 import { AdminSidebar } from '@/components/admin/nav';
 import { ToastProvider } from '@/components/admin/toast';
 import { requireAdmin } from '@/lib/auth/admin';
+import { sweepExpiredThrottled } from '@/lib/exam/sweep.server';
 import { isAdminLevel } from '@/lib/auth/roles';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
@@ -34,6 +36,8 @@ async function openPasswordRequests(): Promise<number> {
 
 export default async function AdminPanelLayout({ children }: { children: ReactNode }) {
   const [admin, openReports] = await Promise.all([requireAdmin(), openReportsCount()]);
+  // Muddati o'tib yopilmay qolgan urinishlar admin panel ochilganda ham yakunlanadi (fon rejimida)
+  after(sweepExpiredThrottled);
   const openPasswords = isAdminLevel(admin.role) ? await openPasswordRequests() : 0;
   const Bell = ICONS.bell;
   const Logout = ICONS.logout;

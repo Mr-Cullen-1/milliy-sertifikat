@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
+import { ActiveAttemptReminder } from '@/components/exam/active-attempt-reminder';
 import { hasSession } from '@/lib/participant.server';
 import { ProProvider } from '@/components/pro/pro-modal';
 import { currentYear } from '@/lib/year';
@@ -34,6 +35,12 @@ export async function PageShell({
         {!minimal && <div aria-hidden className="h-[calc(64px+env(safe-area-inset-bottom))] shrink-0 md:hidden" />}
       </div>
       {!minimal && <BottomNav active={active} />}
+      {/* Tugallanmagan imtihon eslatmasi (Davom etish / Yakunlash); sahifani kutdirmaydi */}
+      {!minimal && signedIn && (
+        <Suspense fallback={null}>
+          <ActiveAttemptReminder />
+        </Suspense>
+      )}
     </ProProvider>
   );
 }

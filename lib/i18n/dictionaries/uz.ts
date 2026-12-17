@@ -234,6 +234,12 @@ export const uz = {
       errSave: "Javoblar hali saqlanmadi: internet aloqasini tekshirib, qayta urinib ko'ring.",
       errSubmit: "Topshirib bo'lmadi. Qayta urinib ko'ring.",
     },
+    reminder: {
+      title: "Imtihon tugallanmagan",
+      lead: "Siz «{title}» imtihonini yakunlamadingiz. Taxminan {minutes} daqiqa vaqt qoldi. Davom etasizmi yoki hozir topshirasizmi?",
+      resume: "Davom etish",
+      finish: "Yakunlash",
+    },
   },
 
   answers: {

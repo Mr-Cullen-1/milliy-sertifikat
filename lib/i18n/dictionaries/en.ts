@@ -233,6 +233,12 @@ export const en: Dict = {
       errSave: 'Your answers have not been saved yet: check your internet connection and try again.',
       errSubmit: "Couldn't submit the exam. Please try again.",
     },
+    reminder: {
+      title: "Exam not finished",
+      lead: "You haven't finished “{title}”. About {minutes} min left. Continue or submit now?",
+      resume: "Continue",
+      finish: "Finish",
+    },
   },
 
   answers: {
