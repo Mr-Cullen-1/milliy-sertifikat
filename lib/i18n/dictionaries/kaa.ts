@@ -403,7 +403,6 @@ export const kaa: Dict = {
     wrong: 'Nadurıs',
     partial: 'Bólekshe durıs',
     viewAnswer: 'Juwaptı kóriw',
-    solutionLocked: 'Sheshimdi kóriw ushın Pro jazılıw kerek (hár jattığıwda dáslepki 5 sheshim biypul).',
     finishTitle: 'Jattığıwdı juwmaqlaymızba?',
     finishUnanswered: '{n} sorawǵa juwap berilmegen',
     finishAll: 'Barlıq sorawlarǵa juwap berilgen',

@@ -17,9 +17,6 @@ export const DEFAULT_PRACTICE_COUNT = 10;
 /** Taymerli rejimlarda savol boshiga vaqt (bazadagi start_practice bilan bir xil). */
 export const PRACTICE_SECONDS_PER_QUESTION = 180;
 
-/** Pro obunasiz yechimi ochiladigan savollar soni: har mashqda dastlabki 5 ta (imtihon tahlili bilan bir xil qoida). */
-export const FREE_PRACTICE_SOLUTIONS = 5;
-
 /** Javob darrov tekshiriladimi (exam rejimda faqat oxirida). */
 export const feedbackImmediately = (mode: PracticeMode): boolean => mode !== 'exam';
 

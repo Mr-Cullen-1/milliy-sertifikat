@@ -5,8 +5,7 @@ import { z } from 'zod';
 import { isElementCode } from '@/config/elements';
 import { BLOCK_CODES } from '@/config/topics';
 import { getI18n } from '@/lib/i18n/server';
-import { getParticipant } from '@/lib/participant.server';
-import { feedbackImmediately, FREE_PRACTICE_SOLUTIONS, isPracticeDifficulty, isPracticeMode, PRACTICE_COUNTS } from '@/lib/practice/config';
+import { feedbackImmediately, isPracticeDifficulty, isPracticeMode, PRACTICE_COUNTS } from '@/lib/practice/config';
 import { gradePractice } from '@/lib/practice/grade';
 import { practiceStateSchema, type PracticeAnswer } from '@/lib/practice/state';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -58,10 +57,8 @@ export interface PracticeReveal {
   isCorrect: boolean;
   parts: { a: boolean; b: boolean } | null;
   correctAnswer: unknown;
-  /** Pro obunasiz va bepul chegaradan keyin: yechim yuborilmaydi */
   solutionMd: string | null;
   mistakeNoteMd: string | null;
-  solutionLocked: boolean;
 }
 
 export type PracticeAnswerResult =
@@ -117,9 +114,6 @@ export async function submitPracticeAnswerAction(input: unknown): Promise<Practi
   const state = practiceStateSchema.safeParse(st.data);
   if (!state.success) return { ok: false, code: 'error' };
   const answer: PracticeAnswer | undefined = state.data.answers.find((a) => a.question_id === questionId);
-  const position = state.data.items.find((i) => i.question_id === questionId)?.position ?? 1;
-  const participant = await getParticipant();
-  const solutionLocked = !participant?.isPro && position > FREE_PRACTICE_SOLUTIONS;
 
   return {
     ok: true,
@@ -128,9 +122,8 @@ export async function submitPracticeAnswerAction(input: unknown): Promise<Practi
       isCorrect: grade.correct,
       parts: grade.parts,
       correctAnswer: answer?.correct_answer ?? null,
-      solutionMd: solutionLocked ? null : (answer?.solution_md ?? null),
-      mistakeNoteMd: solutionLocked ? null : (answer?.mistake_note_md ?? null),
-      solutionLocked,
+      solutionMd: answer?.solution_md ?? null,
+      mistakeNoteMd: answer?.mistake_note_md ?? null,
     },
   };
 }

@@ -4,8 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { PracticeReveal } from '@/app/practice/actions';
 import { useT } from '@/components/i18n/provider';
 import { Markdown } from '@/components/math/markdown';
-import { CrownIcon, ProOpenButton } from '@/components/pro/pro-modal';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { ArrowRight, Close } from '@/components/ui/icons';
 
 interface Props {
@@ -47,7 +46,7 @@ export function RevealSheet({ open, reveal, correctText, isLast, onClose, onNext
 
   const tone = reveal ? toneOf(reveal) : 'bad';
   // Kontent bo'lmasa (to'g'ri javob, yechim yo'q) bo'sh qism chiqarilmaydi: oyna faqat sarlavha va tugmalardan iborat past bo'ladi
-  const hasBody = !!reveal && ((!reveal.isCorrect && !!correctText) || !!reveal.solutionMd || (!!reveal.mistakeNoteMd && !reveal.isCorrect) || reveal.solutionLocked);
+  const hasBody = !!reveal && ((!reveal.isCorrect && !!correctText) || !!reveal.solutionMd || (!!reveal.mistakeNoteMd && !reveal.isCorrect));
   const title = !reveal ? '' : reveal.isCorrect ? t('practice.correct') : tone === 'partial' ? t('practice.partial') : t('practice.wrong');
 
   return (
@@ -93,15 +92,6 @@ export function RevealSheet({ open, reveal, correctText, isLast, onClose, onNext
                 <div className="rounded-2xl bg-surface p-4">
                   <p className="mb-1.5 text-[15px] font-extrabold text-accent">{t('result.mistake')}</p>
                   <Markdown className="text-[17px] font-semibold text-ink">{reveal.mistakeNoteMd}</Markdown>
-                </div>
-              )}
-              {reveal.solutionLocked && (
-                <div className="flex flex-col gap-3 rounded-2xl bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-[16px] font-bold text-ink-soft">{t('practice.solutionLocked')}</p>
-                  <ProOpenButton className={buttonClass('accent', 'shrink-0', 'sm')}>
-                    <CrownIcon size={18} />
-                    {t('pro.cardButton')}
-                  </ProOpenButton>
                 </div>
               )}
             </div>

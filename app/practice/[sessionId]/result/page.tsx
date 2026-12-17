@@ -12,9 +12,9 @@ import { BLOCK_CODES } from '@/config/topics';
 import { elementLabelKey } from '@/lib/practice/config';
 import { isAnswered } from '@/lib/exam/answer-state';
 import { getI18n } from '@/lib/i18n/server';
-import { getParticipant, requireParticipant } from '@/lib/participant.server';
+import { requireParticipant } from '@/lib/participant.server';
 import { practiceStateSchema } from '@/lib/practice/state';
-import { answerValueOf, describeAnswer, describeKey, parseItems, solutionOpen, y2IdsOf } from '@/lib/practice/view';
+import { answerValueOf, describeAnswer, describeKey, parseItems, y2IdsOf } from '@/lib/practice/view';
 import { createClient } from '@/lib/supabase/server';
 
 async function PracticeResult({ params }: PageProps<'/practice/[sessionId]/result'>) {
@@ -23,16 +23,14 @@ async function PracticeResult({ params }: PageProps<'/practice/[sessionId]/resul
   const [{ t, lang }] = await Promise.all([getI18n(), requireParticipant(`/practice/${sessionId}/result`)]);
 
   const supabase = await createClient();
-  const [res, savedRes, participant] = await Promise.all([
+  const [res, savedRes] = await Promise.all([
     supabase.rpc('get_practice_state', { p_session: sessionId, p_lang: lang }),
     supabase.rpc('get_my_saved_ids'),
-    getParticipant(),
   ]);
   if (res.error || res.data === null) notFound();
   const state = practiceStateSchema.parse(res.data);
   if (state.session.status !== 'submitted') redirect(`/practice/${sessionId}`);
 
-  const isPro = !!participant?.isPro;
   const savedIds = z.array(z.string()).catch([]).parse(savedRes.data ?? []);
   const items = parseItems(state.items);
   const answerOf = new Map(state.answers.map((a) => [a.question_id, a]));
@@ -46,10 +44,6 @@ async function PracticeResult({ params }: PageProps<'/practice/[sessionId]/resul
   const noAnswer = t('answers.none');
 
   const reviewItems: ReviewItem[] = items.map((it) => {
-    // Bepul chegaradan keyingi savollar: tafsilot serverda olib tashlanadi (Pro oynasi ochiladi)
-    if (!solutionOpen(it.position, isPro)) {
-      return { position: it.position, status: 'empty', block: blockName, scoreText: '', stemMd: '', figure: null, given: '', partsText: null, correct: null, solutionMd: null, mistakeNoteMd: null, locked: true };
-    }
     const a = answerOf.get(it.question_id);
     const value = answerValueOf(it.type, a);
     const y2Ids = y2IdsOf(it.parsed);

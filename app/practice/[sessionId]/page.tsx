@@ -9,10 +9,10 @@ import { BLOCK_CODES } from '@/config/topics';
 import { elementLabelKey } from '@/lib/practice/config';
 import type { AnswerValue } from '@/lib/exam/answer-state';
 import { getI18n } from '@/lib/i18n/server';
-import { getParticipant, requireParticipant } from '@/lib/participant.server';
+import { requireParticipant } from '@/lib/participant.server';
 import { feedbackImmediately } from '@/lib/practice/config';
 import { isRevealed, practiceStateSchema } from '@/lib/practice/state';
-import { answerValueOf, parseItems, solutionOpen } from '@/lib/practice/view';
+import { answerValueOf, parseItems } from '@/lib/practice/view';
 import { createClient } from '@/lib/supabase/server';
 
 async function PracticeRunnerPage({ params }: PageProps<'/practice/[sessionId]'>) {
@@ -34,8 +34,6 @@ async function PracticeRunnerPage({ params }: PageProps<'/practice/[sessionId]'>
     redirect(result);
   }
 
-  const participant = await getParticipant();
-  const isPro = !!participant?.isPro;
   const items = parseItems(state.items);
   const answerOf = new Map(state.answers.map((a) => [a.question_id, a]));
   const blockName = session.element_code
@@ -56,14 +54,12 @@ async function PracticeRunnerPage({ params }: PageProps<'/practice/[sessionId]'>
     const v = answerValueOf(it.type, a);
     if (v !== undefined) initialAnswers[it.question_id] = v;
     if (feedbackImmediately(session.mode) && a && isRevealed(a)) {
-      const open = solutionOpen(it.position, isPro);
       initialReveals[it.question_id] = {
         isCorrect: a.is_correct === true,
         parts: a.parts ?? null,
         correctAnswer: a.correct_answer ?? null,
-        solutionMd: open ? (a.solution_md ?? null) : null,
-        mistakeNoteMd: open ? (a.mistake_note_md ?? null) : null,
-        solutionLocked: !open,
+        solutionMd: a.solution_md ?? null,
+        mistakeNoteMd: a.mistake_note_md ?? null,
       };
     }
   }

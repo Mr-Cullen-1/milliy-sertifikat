@@ -26,7 +26,6 @@ const reveal: PracticeReveal = {
   correctAnswer: 'B',
   solutionMd: "Yechim: $1+1=2$.",
   mistakeNoteMd: 'Tipik xato.',
-  solutionLocked: false,
 };
 
 const html = (node: React.ReactNode) => renderToStaticMarkup(<I18nProvider lang="uz" dict={uz}>{node}</I18nProvider>).replaceAll('&#x27;', "'");

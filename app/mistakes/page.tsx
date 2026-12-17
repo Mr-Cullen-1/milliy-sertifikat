@@ -16,11 +16,8 @@ import { requireParticipant } from '@/lib/participant.server';
 import { createClient } from '@/lib/supabase/server';
 import { parseAnswer } from '@/lib/exam/schemas';
 
-/** Xatolar tahlilida Pro obunasiz ochiq xatolar soni (ro'yxat tartibida; qolganlari yopiq, tafsiloti mijozga yuborilmaydi). */
-const FREE_MISTAKES_COUNT = 5;
-
 export default async function MistakesPage() {
-  const [{ t, lang }, participant] = await Promise.all([getI18n(), requireParticipant('/mistakes')]);
+  const [{ t, lang }] = await Promise.all([getI18n(), requireParticipant('/mistakes')]);
   const supabase = await createClient();
 
   const [mistakesRes, topics, savedRes] = await Promise.all([
@@ -43,7 +40,7 @@ export default async function MistakesPage() {
     return code ? t(`blocks.${code}`) : String(id);
   };
 
-  // Buzilgan payload'li savollar o'tkazib yuboriladi; ochiq/yopiq holat ro'yxatdagi umumiy tartib raqamidan olinadi.
+  // Buzilgan payload'li savollar o'tkazib yuboriladi.
   const parsed = blocks
     .map(([blockId, list]) => ({
       blockId,
@@ -56,15 +53,12 @@ export default async function MistakesPage() {
       }),
     }))
     .filter((g) => g.items.length > 0);
-  const groups: MistakeGroup[] = parsed.map((g, gi) => {
-    const offset = parsed.slice(0, gi).reduce((n, x) => n + x.items.length, 0);
+  const groups: MistakeGroup[] = parsed.map((g) => {
     return {
       blockId: g.blockId,
       label: blockLabel(g.blockId),
-      rows: g.items.map(({ m, payload }, ri): MistakeRow => {
-        const locked = !participant.isPro && offset + ri >= FREE_MISTAKES_COUNT;
-        const base = { id: m.question_id, timesText: t('mistakes.times', { n: m.times_wrong }), topicText: topicName(m.topic_id, lang, uzName.get(m.topic_id)), locked };
-        if (locked) return { ...base, detail: null };
+      rows: g.items.map(({ m, payload }): MistakeRow => {
+        const base = { id: m.question_id, timesText: t('mistakes.times', { n: m.times_wrong }), topicText: topicName(m.topic_id, lang, uzName.get(m.topic_id)), locked: false };
         const y2Ids = payload.type === 'y2' ? payload.data.items.map((i) => i.id) : [];
         return {
           ...base,

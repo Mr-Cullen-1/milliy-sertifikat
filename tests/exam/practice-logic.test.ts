@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { feedbackImmediately, FREE_PRACTICE_SOLUTIONS, isPracticeDifficulty, isPracticeMode } from '@/lib/practice/config';
+import { feedbackImmediately, isPracticeDifficulty, isPracticeMode } from '@/lib/practice/config';
 import { gradePractice } from '@/lib/practice/grade';
 import { isRevealed, practiceStateSchema } from '@/lib/practice/state';
-import { parseItems, solutionOpen } from '@/lib/practice/view';
+import { parseItems } from '@/lib/practice/view';
 
 describe('gradePractice (imtihon bilan bir xil qoidalar)', () => {
   it("Y-1: harf kalit bilan solishtiriladi (katta-kichik harf farqsiz)", () => {
@@ -48,14 +48,6 @@ describe('mashq sozlamalari', () => {
     expect(isPracticeDifficulty('all')).toBe(true);
     expect(isPracticeDifficulty('L3')).toBe(true);
     expect(isPracticeDifficulty('L4')).toBe(false);
-  });
-
-  it("yechim: Pro yoki dastlabki 5 ta savol uchun ochiq", () => {
-    expect(FREE_PRACTICE_SOLUTIONS).toBe(5);
-    expect(solutionOpen(1, false)).toBe(true);
-    expect(solutionOpen(5, false)).toBe(true);
-    expect(solutionOpen(6, false)).toBe(false);
-    expect(solutionOpen(6, true)).toBe(true);
   });
 });
 

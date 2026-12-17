@@ -21,9 +21,6 @@ import { Suspense } from 'react';
 import { z } from 'zod';
 import { PageSkeleton } from '@/components/page-skeleton';
 
-/** Savollar tahlilida Pro obunasiz ochiq savollar soni (qolganlari yopiq, tafsiloti mijozga yuborilmaydi). */
-const FREE_REVIEW_COUNT = 5;
-
 async function ResultPageContent({ params, searchParams }: PageProps<'/attempts/[attemptId]/result'>) {
   const { attemptId } = await params;
   const autoReview = (await searchParams).review === '1';
@@ -75,22 +72,6 @@ async function ResultPageContent({ params, searchParams }: PageProps<'/attempts/
     return code ? t(`blocks.${code}`) : String(id);
   };
   const reviewItems: ReviewItem[] = items.map((item) => {
-    if (!participant?.isPro && item.position > FREE_REVIEW_COUNT) {
-      return {
-        position: item.position,
-        status: 'empty',
-        block: blockLabel(item.blockId),
-        scoreText: '',
-        stemMd: '',
-        figure: null,
-        given: '',
-        partsText: null,
-        correct: null,
-        solutionMd: null,
-        mistakeNoteMd: null,
-        locked: true,
-      };
-    }
     const a = answerOf.get(item.questionId);
     const y2Ids = item.payload.type === 'y2' ? item.payload.data.items.map((i) => i.id) : [];
     const noAnswer = t('answers.none');
