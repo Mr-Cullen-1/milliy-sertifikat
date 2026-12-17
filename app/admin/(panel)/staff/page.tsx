@@ -7,13 +7,13 @@ import { Avatar, Badge, EmptyState, InfoBar, LinkBtn, ListCard, MasterDetail, Pa
 import { BlockSkeleton } from '@/components/page-skeleton';
 import { fmtDate, pageParam, strParam } from '@/lib/admin/format';
 import { PAGE_SIZE } from '@/lib/admin/schemas';
-import { requireAdmin } from '@/lib/auth/admin';
+import { requireAdmin, staffRoleOf } from '@/lib/auth/admin';
+import { ROLE_LABEL } from '@/lib/auth/roles';
 import { createAdminClient } from '@/lib/supabase/admin';
 
-const ROLE = { admin: 'Administrator', editor: 'Muharrir' } as const;
 
 async function AdminStaffContent({ searchParams }: PageProps<'/admin/staff'>) {
-  const [me, sp] = await Promise.all([requireAdmin({ adminOnly: true }), searchParams]);
+  const [me, sp] = await Promise.all([requireAdmin({ superOnly: true }), searchParams]);
   const page = pageParam(sp.page);
   const view = (['admin', 'editor'] as const).find((r) => r === strParam(sp.view));
   const q = strParam(sp.q)?.toLowerCase().slice(0, 60);
@@ -29,6 +29,7 @@ async function AdminStaffContent({ searchParams }: PageProps<'/admin/staff'>) {
   const users = await Promise.all(all.map((s) => db.auth.admin.getUserById(s.id)));
   const email = new Map(all.map((s, i) => [s.id, users[i]?.data.user?.email ?? '—']));
   const admins = all.filter((s) => s.role === 'admin').length;
+  const panelRole = (s: (typeof all)[number]) => staffRoleOf(s.role, email.get(s.id));
 
   const role = view ?? roleFilter;
   const matched = all.filter((s) => (!role || s.role === role) && (!q || `${s.name ?? ''} ${email.get(s.id) ?? ''}`.toLowerCase().includes(q)));
@@ -50,12 +51,12 @@ async function AdminStaffContent({ searchParams }: PageProps<'/admin/staff'>) {
         items={[
           { label: 'Barchasi', href: tab(), active: !view, count: all.length },
           { label: 'Administrator', href: tab('admin'), active: view === 'admin', count: admins },
-          { label: 'Muharrir', href: tab('editor'), active: view === 'editor', count: all.length - admins },
+          { label: 'Metodist', href: tab('editor'), active: view === 'editor', count: all.length - admins },
         ]}
       />
       <FilterForm basePath="/admin/staff" keep={{ view }} clearHref={tab(view)} hasActive={hasFilters}>
         <SearchBox value={q} placeholder="Ism yoki elektron pochta" />
-        {!view && <PillSelect name="role" value={roleFilter} label="Barcha rollar" options={[{ value: 'admin', label: 'Administrator' }, { value: 'editor', label: 'Muharrir' }]} />}
+        {!view && <PillSelect name="role" value={roleFilter} label="Barcha rollar" options={[{ value: 'admin', label: 'Administrator' }, { value: 'editor', label: 'Metodist' }]} />}
       </FilterForm>
       {rows.length === 0 ? (
         <div className="p-6">
@@ -82,8 +83,8 @@ async function AdminStaffContent({ searchParams }: PageProps<'/admin/staff'>) {
                 </span>
               </td>
               <td>
-                <Badge dot tone={s.role === 'admin' ? 'purple' : 'gray'}>
-                  {ROLE[s.role]}
+                <Badge dot tone={panelRole(s) === 'superadmin' ? 'purple' : s.role === 'admin' ? 'orange' : 'gray'}>
+                  {ROLE_LABEL[panelRole(s)]}
                 </Badge>
               </td>
               <td className="whitespace-nowrap text-ink-soft">{fmtDate(s.created_at)}</td>
@@ -107,20 +108,20 @@ async function AdminStaffContent({ searchParams }: PageProps<'/admin/staff'>) {
           <span className="truncate text-[13.5px] font-medium text-muted">{email.get(selected.id)}</span>
         </div>
       </div>
-      <StaffAccessPanel id={selected.id} role={selected.role} isSelf={selected.id === me.id} lastAdmin={selected.role === 'admin' && admins <= 1} />
+      <StaffAccessPanel id={selected.id} role={selected.role} isSelf={selected.id === me.id} lastAdmin={selected.role === 'admin' && admins <= 1} superadmin={panelRole(selected) === 'superadmin'} />
     </SidePanel>
   ) : undefined;
 
   return (
     <>
-      <PageHeader title="Xodimlar" description="Admin paneliga kiradigan hisoblar. Faqat administrator boshqaradi; hamma amal audit jurnaliga yoziladi.">
+      <PageHeader title="Xodimlar" description="Admin paneliga kiradigan hisoblar. Faqat superadmin boshqaradi; hamma amal audit jurnaliga yoziladi.">
         <Modal label="Xodim qo'shish" icon="userplus" variant="primary" title="Xodim qo'shish" description="Hisob darrov faol bo'ladi. Parolni xavfsiz kanal orqali bering; kirgach xodim uni «Hisob sozlamalari» da almashtira oladi.">
           <CreateStaffForm stacked />
         </Modal>
       </PageHeader>
       <MasterDetail list={list} panel={panel} />
       <InfoBar tone="info" icon="info">
-        Administrator hamma narsani boshqaradi. Muharrir savollar, statistika va natijalarni ko&apos;radi, JSON yuklaydi, xabarlarni yopadi; nashr qila olmaydi.
+        Administrator nashr, ishtirokchilar, natijalar va auditni boshqaradi, xodimlarni emas. Metodist savollar bilan hamma amalni qiladi (import, holat, arxivlash/tiklash, xabarlar); nashr qila olmaydi. Xodimlar va test akkauntlar faqat superadminda.
       </InfoBar>
     </>
   );

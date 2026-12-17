@@ -2,6 +2,7 @@ import { ICONS } from '@/components/admin/icons';
 import { ChangePasswordForm } from '@/components/admin/staff-actions';
 import { Avatar, Badge, PageHeader } from '@/components/admin/ui';
 import { requireAdmin } from '@/lib/auth/admin';
+import { ROLE_LABEL } from '@/lib/auth/roles';
 import { adminLogoutAction } from '@/app/admin/actions';
 
 export default async function AdminAccountPage() {
@@ -16,7 +17,7 @@ export default async function AdminAccountPage() {
             <div className="flex min-w-0 flex-col leading-5">
               <b className="truncate text-[17px]">{me.name || '—'}</b>
               <span className="mt-0.5">
-                <Badge tone={me.role === 'admin' ? 'purple' : 'gray'}>{me.role === 'admin' ? 'Administrator' : 'Muharrir'}</Badge>
+                <Badge tone={me.role === 'superadmin' ? 'purple' : me.role === 'admin' ? 'orange' : 'gray'}>{ROLE_LABEL[me.role]}</Badge>
               </span>
             </div>
           </div>

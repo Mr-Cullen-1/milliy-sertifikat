@@ -20,7 +20,7 @@ import { QuestionActions } from './question-actions';
 const TYPE_FULL = { y1: 'Y-1 · Yopiq test', y2: 'Y-2 · Moslashtirish', o: 'O · Ochiq javob' } as const;
 
 async function AdminQuestionPreviewContent({ params, searchParams }: PageProps<'/admin/questions/[id]'>) {
-  const [{ id }, sp, admin] = await Promise.all([params, searchParams, requireAdmin()]);
+  const [{ id }, sp] = await Promise.all([params, searchParams, requireAdmin()]);
   if (!uuidLike(id)) notFound();
   const lang: Lang = LANGS.find((l) => l === sp.lang) ?? 'uz';
 
@@ -96,7 +96,7 @@ async function AdminQuestionPreviewContent({ params, searchParams }: PageProps<'
             Keyingi <ICONS.chevron width={16} height={16} />
           </span>
         )}
-        <QuestionActions questionId={id} status={row.status} role={admin.role} />
+        <QuestionActions questionId={id} status={row.status} />
       </PageHeader>
 
       {openReports.length > 0 && (

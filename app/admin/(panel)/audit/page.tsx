@@ -7,7 +7,8 @@ import { BlockSkeleton } from '@/components/page-skeleton';
 import { fmtClock, fmtDate, isDay, pageParam, strParam, uuidLike } from '@/lib/admin/format';
 import { AUDIT_ACTION, auditLabel, auditStyle } from '@/lib/admin/labels';
 import { PAGE_SIZE } from '@/lib/admin/schemas';
-import { requireAdmin } from '@/lib/auth/admin';
+import { loadStaffRoles, requireAdmin } from '@/lib/auth/admin';
+import { ROLE_LABEL } from '@/lib/auth/roles';
 import { createClient } from '@/lib/supabase/server';
 
 const ENTITY_HREF: Record<string, (id: string) => string> = {
@@ -52,10 +53,10 @@ async function AdminAuditContent({ searchParams }: PageProps<'/admin/audit'>) {
     }
   }
 
-  const [{ data, count, error }, staff] = await Promise.all([query, supabase.from('profiles').select('id, name, role').in('role', ['admin', 'editor'])]);
+  const [{ data, count, error }, staff] = await Promise.all([query, loadStaffRoles()]);
   if (error) throw new Error(`audit_log: ${error.message}`);
   const rows = data ?? [];
-  const who = new Map((staff.data ?? []).map((s) => [s.id, { name: s.name || 'Xodim', role: s.role === 'admin' ? 'Administrator' : 'Muharrir' }]));
+  const who = new Map([...staff].map(([id, s]) => [id, { name: s.name, role: ROLE_LABEL[s.role] }]));
 
   // Obyekt nomlari: variant kodi, ishtirokchi ismi, savol ID'si (shu sahifadagi qatorlar uchun)
   const idsOf = (entity: string) => [...new Set(rows.filter((r) => r.entity === entity && r.entity_id && uuidLike(r.entity_id)).map((r) => r.entity_id!))];

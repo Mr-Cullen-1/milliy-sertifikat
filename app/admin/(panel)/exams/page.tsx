@@ -6,6 +6,7 @@ import { pageParam, strParam } from '@/lib/admin/format';
 import { loadReadiness } from '@/lib/admin/readiness';
 import { overviewSchema, PAGE_SIZE } from '@/lib/admin/schemas';
 import { requireAdmin } from '@/lib/auth/admin';
+import { isAdminLevel } from '@/lib/auth/roles';
 import { createClient } from '@/lib/supabase/server';
 import { ExamActions } from './exam-actions';
 
@@ -24,7 +25,7 @@ export default async function AdminExamsPage({ searchParams }: PageProps<'/admin
   const matched = all.filter((e) => (!status || e.status === status) && (!q || `${e.code ?? ''} ${e.title}`.toLowerCase().includes(q)));
   const rows = matched.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const count = (s: Status) => all.filter((e) => e.status === s).length;
-  const isAdmin = admin.role === 'admin';
+  const isAdmin = isAdminLevel(admin.role);
   const readiness = isAdmin ? await loadReadiness(supabase, rows.filter((e) => e.status === 'draft').map((e) => e.id)) : {};
   const params = { status, q };
   const tab = (s?: Status) => `/admin/exams${s ? `?status=${s}` : ''}`;

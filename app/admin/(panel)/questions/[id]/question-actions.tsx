@@ -3,15 +3,15 @@ import { setQuestionStatusAction } from '../../../actions';
 
 type Status = 'draft' | 'review' | 'published' | 'archived';
 
-/** Savol holatini o'zgartirish tugmalari. Muharrir: qoralama ↔ ko'rib chiqilmoqda; arxivlash/tiklash faqat admin. */
-export function QuestionActions({ questionId, status, role }: { questionId: string; status: Status; role: 'admin' | 'editor' }) {
+/** Savol holatini o'zgartirish tugmalari: hamma xodim (metodist, admin, superadmin) uchun bir xil. */
+export function QuestionActions({ questionId, status }: { questionId: string; status: Status }) {
   const act = (to: Status, label: string, title: string, description: string, danger = false) => (
     <ConfirmAction key={to} action={setQuestionStatusAction} fields={{ questionId, to }} label={label} title={title} description={description} confirmLabel={label} danger={danger} size="md" />
   );
   const out = [];
   if (status === 'draft') out.push(act('review', "Ko'rib chiqishga yuborish", "Ko'rib chiqishga yuborasizmi?", "Savol «Ko'rib chiqilmoqda» holatiga o'tadi (mutaxassis tekshiruvi uchun)."));
   if (status === 'review') out.push(act('draft', 'Qoralamaga qaytarish', 'Qoralamaga qaytarasizmi?', 'Savol qayta tahrirlash uchun qoralama holatiga o‘tadi.'));
-  if (role === 'admin') {
+  {
     if (status !== 'archived') {
       out.push(
         act(

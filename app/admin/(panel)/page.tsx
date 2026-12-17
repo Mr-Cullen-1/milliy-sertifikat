@@ -42,7 +42,7 @@ async function AdminDashboardContent({ searchParams }: PageProps<'/admin'>) {
 
   return (
     <>
-      {params.denied && <Notice tone="danger">Bu amal faqat admin roli uchun.</Notice>}
+      {params.denied && <Notice tone="danger">Bu amal sizning rolingiz uchun yopiq.</Notice>}
       <PageHeader
         title="Boshqaruv"
         description={`Milliy sertifikat imtihonlari bo'yicha umumiy ko'rsatkichlar. Faqat haqiqiy ishtirokchilar: test akkauntlar va xodimlarning ${o.test_attempts} ta urinishi chiqarib tashlangan.`}

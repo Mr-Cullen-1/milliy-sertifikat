@@ -39,7 +39,7 @@ export default async function AdminLoginPage() {
               <Shield width={24} height={24} />
             </span>
             <h1 className="font-heading text-[32px] leading-10 font-semibold tracking-tight text-ink">Panelga kirish</h1>
-            <p className="text-[15px] font-medium text-muted">Administrator va muharrirlar uchun</p>
+            <p className="text-[15px] font-medium text-muted">Administrator va metodistlar uchun</p>
           </div>
           <AdminLoginForm />
         </div>

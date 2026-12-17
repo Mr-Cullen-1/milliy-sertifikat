@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState } from 'react';
 import { changeOwnPasswordAction, createStaffAction, removeStaffAction, resetStaffPasswordAction, setStaffRoleAction, type ActionState } from '@/app/admin/actions';
 import { ConfirmAction } from './confirm';
+import { ROLE_NOTE } from '@/lib/auth/roles';
 import { ICONS } from './icons';
 import { CopyButton } from './copy-button';
 import { useActionToast } from './toast';
@@ -43,7 +44,7 @@ export function PasswordField({ name = 'password', label = 'Parol', autoFill = f
   );
 }
 
-/** Yangi admin yoki muharrir qo'shish. */
+/** Yangi administrator yoki metodist qo'shish. */
 export function CreateStaffForm({ stacked = false }: { stacked?: boolean }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(createStaffAction, {});
   const formRef = useRef<HTMLFormElement>(null);
@@ -66,8 +67,8 @@ export function CreateStaffForm({ stacked = false }: { stacked?: boolean }) {
         </Field>
         <Field label="Rol">
           <select name="role" defaultValue="editor" className={`${fieldClass} normal-case`}>
-            <option value="editor">Muharrir: savollarni ko&apos;radi va yuklaydi</option>
-            <option value="admin">Admin: nashr, ishtirokchilar, xodimlar, audit</option>
+            <option value="editor">Metodist: savollar bilan ishlaydi</option>
+            <option value="admin">Administrator: nashr, ishtirokchilar, natijalar, audit</option>
           </select>
         </Field>
       </div>
@@ -85,40 +86,6 @@ export function CreateStaffForm({ stacked = false }: { stacked?: boolean }) {
         )}
       </div>
     </form>
-  );
-}
-
-/** Xodim qatori amallari: rolni almashtirish, parolni tiklash, olib tashlash. */
-export function StaffRowActions({ id, role, isSelf }: { id: string; role: 'admin' | 'editor'; isSelf: boolean }) {
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {!isSelf && (
-        <ConfirmAction
-          action={setStaffRoleAction}
-          fields={{ userId: id, role: role === 'admin' ? 'editor' : 'admin' }}
-          label={role === 'admin' ? 'Muharrir qilish' : 'Admin qilish'}
-          title={role === 'admin' ? 'Adminni muharrirga tushirasizmi?' : 'Muharrirni admin qilasizmi?'}
-          description={role === 'admin' ? 'Nashr, ishtirokchilar, xodimlar va audit huquqlari olinadi.' : 'Admin hamma narsani qila oladi: nashr, ishtirokchilar, xodimlar, audit.'}
-          confirmLabel="Tasdiqlash"
-        />
-      )}
-      <ConfirmAction action={resetStaffPasswordAction} fields={{ userId: id }} label="Parolni tiklash" title="Yangi parol o'rnatasizmi?" description="Eski parol ishlamay qoladi. Yangi parolni xavfsiz kanal orqali bering." confirmLabel="O'rnatish">
-        <PasswordField autoFill />
-      </ConfirmAction>
-      {!isSelf && (
-        <ConfirmAction
-          action={removeStaffAction}
-          fields={{ userId: id }}
-          label="Olib tashlash"
-          title="Xodimni olib tashlaysizmi?"
-          description="Hisob o'chiriladi va admin panelga kira olmaydi. Audit jurnalidagi yozuvlari qoladi."
-          confirmLabel="Olib tashlash"
-          variant="dangerOutline"
-          danger
-          requireText="o'chirish"
-        />
-      )}
-    </div>
   );
 }
 
@@ -195,13 +162,10 @@ export function ChangePasswordForm() {
   );
 }
 
-const ROLE_NOTE = {
-  admin: 'Administrator: nashr/arxiv, ishtirokchilar (Pro, tahrir, o\'chirish), xodimlar, audit va CSV.',
-  editor: "Muharrir: savollar, statistika va natijalarni ko'radi, JSON yuklaydi, xabarlarni yopadi; nashr qila olmaydi.",
-} as const;
+const NOTE_BY_DB = { admin: ROLE_NOTE.admin, editor: ROLE_NOTE.metodist } as const;
 
 /** Yon panel: rolni tanlash (o'zgarguncha saqlash yopiq), parolni yangilash va kirish huquqini bekor qilish (maket 17). */
-export function StaffAccessPanel({ id, role, isSelf, lastAdmin }: { id: string; role: 'admin' | 'editor'; isSelf: boolean; lastAdmin: boolean }) {
+export function StaffAccessPanel({ id, role, isSelf, lastAdmin, superadmin }: { id: string; role: 'admin' | 'editor'; isSelf: boolean; lastAdmin: boolean; superadmin: boolean }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(setStaffRoleAction, {});
   const [value, setValue] = useState<'admin' | 'editor'>(role);
   const [prevRole, setPrevRole] = useState(role);
@@ -211,7 +175,7 @@ export function StaffAccessPanel({ id, role, isSelf, lastAdmin }: { id: string; 
     setPrevRole(role);
     setValue(role);
   }
-  const locked = isSelf || lastAdmin;
+  const locked = isSelf || lastAdmin || superadmin;
   return (
     <div className="flex flex-col gap-4">
       <form action={action} className="flex flex-col gap-3">
@@ -219,12 +183,13 @@ export function StaffAccessPanel({ id, role, isSelf, lastAdmin }: { id: string; 
         <label className="flex flex-col gap-1.5 text-[13px] font-bold text-muted">
           Xodim roli
           <select name="role" value={value} disabled={locked} onChange={(e) => setValue(e.target.value as 'admin' | 'editor')} className={`${fieldClass} h-11 normal-case`}>
-            <option value="admin">Administrator</option>
-            <option value="editor">Muharrir</option>
+            {superadmin && <option value="admin">Superadmin</option>}
+            {!superadmin && <option value="admin">Administrator</option>}
+            <option value="editor">Metodist</option>
           </select>
         </label>
-        <p className="rounded-xl bg-accent-soft px-3.5 py-3 text-[13.5px] leading-5 font-medium text-ink">{ROLE_NOTE[value]}</p>
-        {locked && <p className="text-[12.5px] font-medium text-muted">{isSelf ? "O'z rolingizni o'zgartirib bo'lmaydi." : "Oxirgi adminni pasaytirib bo'lmaydi."}</p>}
+        <p className="rounded-xl bg-accent-soft px-3.5 py-3 text-[13.5px] leading-5 font-medium text-ink">{superadmin ? ROLE_NOTE.superadmin : NOTE_BY_DB[value]}</p>
+        {locked && <p className="text-[12.5px] font-medium text-muted">{superadmin ? "Superadmin hisobini o'zgartirib bo'lmaydi." : isSelf ? "O'z rolingizni o'zgartirib bo'lmaydi." : "Oxirgi adminni pasaytirib bo'lmaydi."}</p>}
         <button type="submit" disabled={pending || locked || value === role} className={btn('primary', 'md', 'w-full')}>
           {pending ? 'Saqlanmoqda…' : "O'zgarishlarni saqlash"}
         </button>
@@ -233,7 +198,7 @@ export function StaffAccessPanel({ id, role, isSelf, lastAdmin }: { id: string; 
         <ConfirmAction action={resetStaffPasswordAction} fields={{ userId: id }} label="Parolni yangilash" title="Yangi parol o'rnatasizmi?" description="Eski parol ishlamay qoladi. Yangi parolni xavfsiz kanal orqali bering." confirmLabel="O'rnatish" variant="ghost">
           <PasswordField autoFill />
         </ConfirmAction>
-        {!isSelf && !lastAdmin && (
+        {!isSelf && !lastAdmin && !superadmin && (
           <ConfirmAction
             action={removeStaffAction}
             fields={{ userId: id }}

@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { isAdminLevel, isSuper, ROLE_LABEL, type StaffRole } from '@/lib/auth/roles';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -11,7 +12,10 @@ interface Item {
   label: string;
   icon: IconName;
   exact?: boolean;
+  /** administrator darajasi (admin, superadmin) */
   adminOnly?: boolean;
+  /** faqat superadmin */
+  superOnly?: boolean;
   badge?: 'reports';
 }
 
@@ -43,14 +47,17 @@ export const NAV_GROUPS: { title: string; items: Item[] }[] = [
   {
     title: 'Tizim',
     items: [
-      { href: '/admin/staff', label: 'Xodimlar', icon: 'staff', adminOnly: true },
+      { href: '/admin/staff', label: 'Xodimlar', icon: 'staff', superOnly: true },
       { href: '/admin/audit', label: 'Audit jurnali', icon: 'audit', adminOnly: true },
     ],
   },
 ];
 
+/** Menyu bandi shu rolga ko'rinadimi (server baribir o'zi tekshiradi). */
+export const navVisible = (i: { adminOnly?: boolean; superOnly?: boolean }, role: StaffRole): boolean => (i.superOnly ? isSuper(role) : i.adminOnly ? isAdminLevel(role) : true);
+
 interface Props {
-  role: 'admin' | 'editor';
+  role: StaffRole;
   name: string;
   email: string;
   openReports: number;
@@ -76,7 +83,7 @@ function NavList({ role, openReports, onNavigate }: { role: Props['role']; openR
   return (
     <nav aria-label="Admin bo‘limlari" className="flex flex-col gap-5">
       {NAV_GROUPS.map((g) => {
-        const items = g.items.filter((i) => !i.adminOnly || role === 'admin');
+        const items = g.items.filter((i) => navVisible(i, role));
         if (items.length === 0) return null;
         return (
           <div key={g.title} className="flex flex-col gap-0.5">
@@ -119,7 +126,7 @@ function Account({ role, name, email, logout }: Pick<Props, 'role' | 'name' | 'e
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[13px] font-extrabold text-accent">{initials(name, email)}</span>
         <span className="flex min-w-0 flex-col leading-tight">
           <span className="truncate text-[14px] font-bold text-ink">{name || email}</span>
-          <span className="truncate text-[12px] font-medium text-muted">{role === 'admin' ? 'Administrator' : 'Muharrir'}</span>
+          <span className="truncate text-[12px] font-medium text-muted">{ROLE_LABEL[role]}</span>
         </span>
       </Link>
       {logout}

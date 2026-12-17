@@ -16,8 +16,8 @@ Manzil: `/admin` (kirish: `/admin/login`; hisob yaratish: [docs/auth.md](auth.md
 | Kontent | **Yuklash** | JSON import: **Tekshirish** (yangi/mavjud soni, kod bandligi), **Tekshirib yuklash** |
 | Odamlar | **Ishtirokchilar** | filtrlar (sinf, til, Pro, test, platforma), saralash, CSV; profil sahifasi (tahrirlash, bo'limlar aniqligi, mashq, urinishlar, o'chirish) |
 | Odamlar | **Natijalar** | filtrlar (variant, holat, sana, qidiruv), CSV; urinish tafsiloti (savol-baravar javoblar), qotib qolganini majburan yakunlash |
-| Tizim | **Xodimlar** (admin) | admin/muharrir qo'shish, rolni almashtirish, parolni tiklash, olib tashlash |
-| Tizim | **Audit** (admin) | amal, kim va sana bo'yicha filtr; yozuvlar o'zgarmaydi |
+| Tizim | **Xodimlar** (faqat superadmin) | admin/muharrir qo'shish, rolni almashtirish, parolni tiklash, olib tashlash |
+| Tizim | **Audit** (administrator, superadmin) | amal, kim va sana bo'yicha filtr; yozuvlar o'zgarmaydi |
 | — | **Mening hisobim** | o'z parolini almashtirish |
 
 Test akkauntlar (`@tester.invalid`) va xodimlar statistika/ko'rsatkichlarga kirmaydi; ro'yxatlarda "test" belgisi bilan ko'rinadi. Vaqtlar Asia/Tashkent bo'yicha.
@@ -35,9 +35,24 @@ Maket: `Aplus-Admin-UX/`. Hamma ro'yxat bir ekranga sig'adi: bitta karta ichida 
 - Telefon muharrirga maskalangan (`showPhone`); to'liq raqam faqat administratorga.
 
 ## Rollar
-- **Admin**: hamma narsa: nashr/arxiv, ishtirokchilar (Pro, tahrir, o'chirish, test akkaunt), xodimlar, audit, CSV eksport.
-- **Muharrir**: savollar, statistika, natijalarni ko'radi; JSON yuklaydi; savolni qoralama ↔ ko'rib chiqish holatiga o'tkazadi; xabarlarni yopadi. Nashr, arxiv, ishtirokchilarni boshqarish, xodimlar va audit uchun ruxsat yo'q.
-- **Xodim qo'shish:** *Xodimlar* → forma (ism, email, rol, parol; parol generatori bor). Hisob darrov faol, email tasdiqlash shart emas; parolni xavfsiz kanal orqali bering. Oxirgi adminni pasaytirib/olib tashlab bo'lmaydi; o'zingizni ham. Hamma amal auditga yoziladi. Konsol orqali: `pnpm admin:create`.
+Panelda uch rol bor. Bazada faqat `admin` va `editor` saqlanadi (migratsiya kerak emas): **superadmin** = bazada `admin` + email `config/staff.ts` ro'yxatida (yoki `SUPERADMIN_EMAILS` muhit o'zgaruvchisi, vergul bilan); **administrator** = bazada `admin`; **metodist** = bazada `editor`. Kod: `lib/auth/roles.ts`, `lib/auth/admin.ts`.
+
+| Imkoniyat | Superadmin | Administrator | Metodist |
+|---|:-:|:-:|:-:|
+| Ko'rish: boshqaruv, statistika, imtihonlar, savollar, mashqlar, natijalar, ishtirokchilar, xabarlar | ✅ | ✅ | ✅ |
+| JSON import | ✅ | ✅ | ✅ |
+| Savol holati: qoralama ↔ ko'rib chiqish, arxivlash, tiklash | ✅ | ✅ | ✅ |
+| Xabarlarni yopish / rad etish | ✅ | ✅ | ✅ |
+| Variantni nashr / arxiv / qayta ochish | ✅ | ✅ | ❌ |
+| Ishtirokchi: Pro, tahrir, o'chirish; to'liq telefon | ✅ | ✅ | ❌ (telefon maskalangan) |
+| Majburan yakunlash, CSV eksport, Audit | ✅ | ✅ | ❌ |
+| **Test akkaunt** yaratish va kirish havolasi | ✅ | ❌ | ❌ |
+| **Xodimlar**: qo'shish, rol, boshqa xodim paroli, kirish huquqini bekor qilish | ✅ | ❌ | ❌ |
+| O'z parolini almashtirish | ✅ | ✅ | ✅ |
+
+- Superadmin hisobini o'zgartirib, olib tashlab bo'lmaydi; boshqa xodim uning parolini tiklay olmaydi. O'zingizni ham o'zgartirib/olib tashlab bo'lmaydi. Oxirgi adminni pasaytirib/olib tashlab bo'lmaydi.
+- **Xodim qo'shish:** *Xodimlar* → «Xodim qo'shish» (ism, email, rol: administrator yoki metodist, parol generatori bor). Superadmin roli UI orqali berilmaydi: faqat `config/staff.ts` / muhit o'zgaruvchisi. Konsol orqali: `pnpm admin:create`.
+- Hamma amal auditga yoziladi.
 
 ## Ishtirokchi xabarlari («Savolda xato bor»)
 Ishtirokchi tahlil oynasida (natija va xatolar daftari) bayroq tugmasi orqali sabab (noto'g'ri kalit / matn / tarjima / chizma / boshqa) va izoh yuboradi. Faqat o'zi ko'rgan savol, kuniga 30 tagacha, bir xil ochiq xabar takrorlanmaydi. Admin panelda *Xabarlar* bo'limi savol bo'yicha guruhlaydi; **Hal qilindi** (izoh majburiy) yoki **Rad etish**. Nashr etilgan savol o'zgarmaydi: xato tasdiqlansa to'g'rilangan yangi variant yuklab, eskisini arxivlang.

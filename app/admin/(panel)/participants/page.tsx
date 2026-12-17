@@ -11,6 +11,7 @@ import { fmtDateTime, fmtScore, pageParam, showPhone, strParam } from '@/lib/adm
 import { langLabel, platformLabel, PLATFORM_LABEL } from '@/lib/admin/labels';
 import { PAGE_SIZE, participantsPageSchema, type ParticipantRow } from '@/lib/admin/schemas';
 import { requireAdmin } from '@/lib/auth/admin';
+import { isAdminLevel, isSuper } from '@/lib/auth/roles';
 import { LANGS } from '@/lib/i18n/config';
 import { createClient } from '@/lib/supabase/server';
 
@@ -19,7 +20,8 @@ const oneOf = <T extends string>(list: readonly T[], v: string | undefined): T |
 
 async function AdminParticipantsPageContent({ searchParams }: PageProps<'/admin/participants'>) {
   const [sp, admin] = await Promise.all([searchParams, requireAdmin()]);
-  const isAdmin = admin.role === 'admin';
+  const isAdmin = isAdminLevel(admin.role);
+  const superAdmin = isSuper(admin.role);
   const page = pageParam(sp.page);
   const q = strParam(sp.q)?.slice(0, 60);
   const grade = GRADES.find((g) => g.value === strParam(sp.grade))?.value;
@@ -174,7 +176,7 @@ async function AdminParticipantsPageContent({ searchParams }: PageProps<'/admin/
       {isAdmin && !selected.is_pro && <InfoBar tone="info" icon="crown">Pro huquqi qoralama va arxiv variantlarni ochib topshirish imkonini beradi.</InfoBar>}
       <div className="flex flex-wrap items-center gap-3">
         {isAdmin && <ProToggle id={selected.id} isPro={selected.is_pro} />}
-        {isAdmin && selected.is_tester && <TesterLinkButton id={selected.id} />}
+        {superAdmin && selected.is_tester && <TesterLinkButton id={selected.id} />}
         <Link href={`/admin/participants/${selected.id}`} className="ml-auto inline-flex items-center gap-1.5 text-[15px] font-bold text-accent hover:underline">
           To&apos;liq profil <ICONS.arrow width={16} height={16} />
         </Link>
@@ -190,7 +192,7 @@ async function AdminParticipantsPageContent({ searchParams }: PageProps<'/admin/
             <ICONS.download width={16} height={16} /> CSV
           </LinkBtn>
         )}
-        {isAdmin && (
+        {superAdmin && (
           <Modal label="Test hisobini yaratish" icon="userplus" variant="primary" title="Test o'quvchi akkaunti" description="Pro huquqi bilan yaratiladi: qoralama variantlarni ham ochib topshira oladi. Test akkauntlar statistikaga kirmaydi.">
             <CreateTesterForm />
           </Modal>

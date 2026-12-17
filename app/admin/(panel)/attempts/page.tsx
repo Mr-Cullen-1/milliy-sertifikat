@@ -8,6 +8,7 @@ import { fmtDateTime, fmtMinutes, fmtScore, isDay, pageParam, showPhone, strPara
 import { levelLabel, SUBMIT_REASON } from '@/lib/admin/labels';
 import { attemptsPageSchema, overviewSchema, PAGE_SIZE, type AttemptRow } from '@/lib/admin/schemas';
 import { requireAdmin } from '@/lib/auth/admin';
+import { isAdminLevel } from '@/lib/auth/roles';
 import { createClient } from '@/lib/supabase/server';
 import { isStuck } from '@/components/admin/attempts-table';
 
@@ -40,7 +41,7 @@ async function AdminAttemptsPageContent({ searchParams }: PageProps<'/admin/atte
   const exams = overviewSchema.parse(ov.data).exams;
   const total = (r: typeof cAll) => attemptsPageSchema.parse(r.data).total;
 
-  const isAdmin = admin.role === 'admin';
+  const isAdmin = isAdminLevel(admin.role);
   const filters = { exam: examId, q, from, to, hide_test: hideTest ? '1' : undefined };
   const params = { ...filters, status: st };
   const hasFilters = !!(examId || q || from || to || hideTest);

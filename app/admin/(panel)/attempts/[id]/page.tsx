@@ -11,6 +11,7 @@ import { levelLabel, SECTION_SHORT, SUBMIT_REASON } from '@/lib/admin/labels';
 import { describeKey, describeValue } from '@/lib/admin/question';
 import { attemptDetailSchema, PAGE_SIZE } from '@/lib/admin/schemas';
 import { requireAdmin } from '@/lib/auth/admin';
+import { isAdminLevel } from '@/lib/auth/roles';
 import { createClient } from '@/lib/supabase/server';
 import { forceFinishAttemptAction } from '../../../actions';
 
@@ -54,7 +55,7 @@ async function AdminAttemptDetailContent({ params, searchParams }: PageProps<'/a
         <LinkBtn href={`/admin/exams/${a.exam_id}`}>
           <ICONS.chart width={16} height={16} /> Variant tahlili
         </LinkBtn>
-        {admin.role === 'admin' && a.status === 'in_progress' && (
+        {isAdminLevel(admin.role) && a.status === 'in_progress' && (
           <ConfirmAction
             action={forceFinishAttemptAction}
             fields={{ attemptId: id }}

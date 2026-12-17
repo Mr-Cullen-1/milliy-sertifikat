@@ -7,6 +7,7 @@ import { first, fmtDateTime, fmtSeconds, pct, strParam, uuidLike } from '@/lib/a
 import { blockLabel, SECTION_SHORT } from '@/lib/admin/labels';
 import { examItemStatsSchema } from '@/lib/admin/schemas';
 import { requireAdmin } from '@/lib/auth/admin';
+import { isAdminLevel } from '@/lib/auth/roles';
 import { createClient } from '@/lib/supabase/server';
 import { ExamActions } from '../exam-actions';
 
@@ -74,7 +75,7 @@ async function AdminExamDetailContent({ params, searchParams }: PageProps<'/admi
         </Badge>
         <LinkBtn href={`/admin/exams/${id}/preview`}>Talaba ko&apos;rinishida ko&apos;rish</LinkBtn>
         <LinkBtn href={`/admin/attempts?exam=${id}`}>Urinishlar</LinkBtn>
-        {admin.role === 'admin' && <ExamActions examId={id} status={e.status} size="md" />}
+        {isAdminLevel(admin.role) && <ExamActions examId={id} status={e.status} size="md" />}
       </PageHeader>
 
       <StatStrip

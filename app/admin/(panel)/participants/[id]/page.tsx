@@ -11,6 +11,7 @@ import { fmtDate, fmtDateTime, fmtPct, fmtScore, pageParam, pct, showPhone, strP
 import { blockLabel, langLabel, levelLabel, platformLabel, PRACTICE_MODE } from '@/lib/admin/labels';
 import { PAGE_SIZE, participantDetailSchema } from '@/lib/admin/schemas';
 import { requireAdmin } from '@/lib/auth/admin';
+import { isAdminLevel, isSuper } from '@/lib/auth/roles';
 import { createClient } from '@/lib/supabase/server';
 
 type Tab = 'exams' | 'practice' | 'profile';
@@ -27,7 +28,8 @@ async function AdminParticipantDetailContent({ params, searchParams }: PageProps
   if (!res.data) notFound();
   const d = participantDetailSchema.parse(res.data);
   const p = d.profile;
-  const isAdmin = admin.role === 'admin';
+  const isAdmin = isAdminLevel(admin.role);
+  const superAdmin = isSuper(admin.role);
 
   const submitted = d.attempts.filter((a) => a.status === 'submitted');
   const best = Math.max(0, ...submitted.map((a) => a.scaled_score ?? 0));
@@ -50,7 +52,7 @@ async function AdminParticipantDetailContent({ params, searchParams }: PageProps
           </Modal>
         )}
         {isAdmin && <ProToggle id={p.id} isPro={p.is_pro} />}
-        {isAdmin && p.is_tester && <TesterLinkButton id={p.id} />}
+        {superAdmin && p.is_tester && <TesterLinkButton id={p.id} />}
       </PageHeader>
 
       <StatStrip

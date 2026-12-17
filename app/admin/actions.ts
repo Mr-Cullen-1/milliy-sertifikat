@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { GRADES } from '@/config/participant';
-import { requireAdmin } from '@/lib/auth/admin';
+import { requireAdmin, superadminEmails } from '@/lib/auth/admin';
 import { examSortFromCode, validateImportText, type ImportProblem, type ImportSummary } from '@/lib/content/validate';
 import { finalizeAttempt } from '@/lib/exam/finalize';
 import { createSupabaseExamStore } from '@/lib/exam/supabase-store';
@@ -115,7 +115,7 @@ const Q_TRANSITIONS: Record<QStatus, QStatus[]> = {
 };
 
 /**
- * Savol holatini o'zgartiradi. Muharrir faqat qoralama ↔ ko'rib chiqilmoqda; arxivlash/tiklash faqat admin.
+ * Savol holatini o'zgartiradi (hamma xodim: metodist, admin, superadmin): qoralama ↔ ko'rib chiqilmoqda, arxivlash, tiklash.
  * Ochiq (nashr etilgan) variantda ishlatilgan savolni arxivlab bo'lmaydi: avval variant arxivlanadi.
  */
 export async function setQuestionStatusAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -129,7 +129,6 @@ export async function setQuestionStatusAction(_prev: ActionState, formData: Form
   if (error) return fail(error.message);
   if (!q) return fail('Savol topilmadi');
   if (!Q_TRANSITIONS[q.status].includes(to)) return fail("Bu holatdan o'tib bo'lmaydi (sahifani yangilang)");
-  if ((to === 'archived' || to === 'published') && actor.role !== 'admin') return fail('Arxivlash va tiklash faqat admin roli uchun');
 
   if (to === 'archived') {
     const { data: used } = await db.from('exam_items').select('exams(code, title, status)').eq('question_id', id);
@@ -312,7 +311,7 @@ export async function setParticipantProAction(_prev: ActionState, formData: Form
 }
 
 export async function createTesterAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const actor = await requireAdmin({ adminOnly: true });
+  const actor = await requireAdmin({ superOnly: true });
   const name = z
     .string()
     .trim()
@@ -349,7 +348,7 @@ export async function createTesterAction(_prev: ActionState, formData: FormData)
 }
 
 export async function testerLinkAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const actor = await requireAdmin({ adminOnly: true });
+  const actor = await requireAdmin({ superOnly: true });
   const id = String(formData.get('userId') ?? '');
   if (!uuid.safeParse(id).success) return fail("Noto'g'ri so'rov");
   if (!(await rateLimit(`tester:${actor.id}`, 20, 600))) return tooMany;
@@ -443,7 +442,8 @@ const staffPassword = z
 async function staffTarget(id: string) {
   const db = createAdminClient();
   const { data } = await db.from('profiles').select('id, role, name').eq('id', id).in('role', ['admin', 'editor']).maybeSingle();
-  return { db, target: data };
+  const email = data ? ((await db.auth.admin.getUserById(id)).data.user?.email ?? '').toLowerCase() : '';
+  return { db, target: data, isSuperadmin: !!email && superadminEmails().includes(email) };
 }
 
 async function adminCount(): Promise<number> {
@@ -452,7 +452,7 @@ async function adminCount(): Promise<number> {
 }
 
 export async function createStaffAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const actor = await requireAdmin({ adminOnly: true });
+  const actor = await requireAdmin({ superOnly: true });
   const parsed = z
     .object({
       email: z.email("Email noto'g'ri").transform((e) => e.trim().toLowerCase()),
@@ -478,18 +478,19 @@ export async function createStaffAction(_prev: ActionState, formData: FormData):
   }
   await audit(actor.id, 'staff.create', 'profile', id, { role });
   refreshAdmin();
-  return { ok: true, message: `${role === 'admin' ? 'Admin' : 'Muharrir'} qo'shildi: ${email}. Parolni xavfsiz kanal orqali bering.` };
+  return { ok: true, message: `${role === 'admin' ? 'Administrator' : 'Metodist'} qo'shildi: ${email}. Parolni xavfsiz kanal orqali bering.` };
 }
 
 export async function setStaffRoleAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const actor = await requireAdmin({ adminOnly: true });
+  const actor = await requireAdmin({ superOnly: true });
   const id = String(formData.get('userId') ?? '');
   const role = String(formData.get('role') ?? '');
   if (!uuid.safeParse(id).success || (role !== 'admin' && role !== 'editor')) return fail("Noto'g'ri so'rov");
   if (id === actor.id) return fail("O'z rolingizni o'zgartirib bo'lmaydi");
 
-  const { db, target } = await staffTarget(id);
+  const { db, target, isSuperadmin } = await staffTarget(id);
   if (!target) return fail('Xodim topilmadi');
+  if (isSuperadmin) return fail('Superadmin hisobini o‘zgartirib bo‘lmaydi');
   if (target.role === role) return { ok: true, message: "O'zgarish yo'q" };
   if (target.role === 'admin' && (await adminCount()) <= 1) return fail("Oxirgi adminni pasaytirib bo'lmaydi");
 
@@ -497,19 +498,20 @@ export async function setStaffRoleAction(_prev: ActionState, formData: FormData)
   if (error) return fail(error.message);
   await audit(actor.id, 'staff.role', 'profile', id, { from: target.role, to: role });
   refreshAdmin();
-  return { ok: true, message: role === 'admin' ? 'Admin qilindi' : 'Muharrir qilindi' };
+  return { ok: true, message: role === 'admin' ? 'Administrator qilindi' : 'Metodist qilindi' };
 }
 
 export async function resetStaffPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const actor = await requireAdmin({ adminOnly: true });
+  const actor = await requireAdmin({ superOnly: true });
   const id = String(formData.get('userId') ?? '');
   const pw = staffPassword.safeParse(formData.get('password'));
   if (!uuid.safeParse(id).success) return fail("Noto'g'ri so'rov");
   if (!pw.success) return fail(pw.error.issues[0]?.message ?? "Parol noto'g'ri");
   if (!(await rateLimit(`staff:${actor.id}`, 20, 600))) return tooMany;
 
-  const { db, target } = await staffTarget(id);
+  const { db, target, isSuperadmin } = await staffTarget(id);
   if (!target) return fail('Xodim topilmadi');
+  if (isSuperadmin && id !== actor.id) return fail('Superadmin parolini faqat o‘zi almashtira oladi (Hisob sozlamalari)');
   const { error } = await db.auth.admin.updateUserById(id, { password: pw.data });
   if (error) return fail(`Parolni almashtirib bo'lmadi: ${error.message}`);
   await audit(actor.id, 'staff.password', 'profile', id);
@@ -517,13 +519,14 @@ export async function resetStaffPasswordAction(_prev: ActionState, formData: For
 }
 
 export async function removeStaffAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const actor = await requireAdmin({ adminOnly: true });
+  const actor = await requireAdmin({ superOnly: true });
   const id = String(formData.get('userId') ?? '');
   if (!uuid.safeParse(id).success) return fail("Noto'g'ri so'rov");
   if (id === actor.id) return fail("O'zingizni olib tashlab bo'lmaydi");
 
-  const { db, target } = await staffTarget(id);
+  const { db, target, isSuperadmin } = await staffTarget(id);
   if (!target) return fail('Xodim topilmadi');
+  if (isSuperadmin) return fail('Superadmin hisobini olib tashlab bo‘lmaydi');
   if (target.role === 'admin' && (await adminCount()) <= 1) return fail("Oxirgi adminni olib tashlab bo'lmaydi");
 
   const { error } = await db.auth.admin.deleteUser(id);

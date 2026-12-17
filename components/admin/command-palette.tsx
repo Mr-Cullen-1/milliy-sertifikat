@@ -3,7 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ICONS, type IconName } from './icons';
-import { NAV_GROUPS } from './nav';
+import { navVisible, NAV_GROUPS } from './nav';
+import type { StaffRole } from '@/lib/auth/roles';
 
 const OPEN_EVENT = 'admin:palette';
 
@@ -44,7 +45,7 @@ interface Entry {
  * Buyruqlar oynasi (Ctrl/Cmd+K): bo'limga o'tish va ishtirokchi/natija/savol bo'yicha qidirish.
  * Native <dialog>: Esc yopadi, fokus ochgan joyiga qaytadi. Yuqoriga/pastga va Enter bilan boshqariladi.
  */
-export function CommandPalette({ role }: { role: 'admin' | 'editor' }) {
+export function CommandPalette({ role }: { role: StaffRole }) {
   const router = useRouter();
   const ref = useRef<HTMLDialogElement>(null);
   const [q, setQ] = useState('');
@@ -73,7 +74,7 @@ export function CommandPalette({ role }: { role: 'admin' | 'editor' }) {
   const entries = useMemo<Entry[]>(() => {
     const term = q.trim();
     const lower = term.toLowerCase();
-    const pages: Entry[] = NAV_GROUPS.flatMap((g) => g.items.filter((i) => !i.adminOnly || role === 'admin').map((i) => ({ key: i.href, label: i.label, hint: g.title, href: i.href, icon: i.icon }))).filter(
+    const pages: Entry[] = NAV_GROUPS.flatMap((g) => g.items.filter((i) => navVisible(i, role)).map((i) => ({ key: i.href, label: i.label, hint: g.title, href: i.href, icon: i.icon }))).filter(
       (e) => !lower || e.label.toLowerCase().includes(lower),
     );
     if (!term) return pages;
