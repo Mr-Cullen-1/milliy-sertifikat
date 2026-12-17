@@ -5,7 +5,6 @@ import { ArtIcon, MascotBadge } from '@/components/art';
 import { LangSwitcher } from '@/components/i18n/lang-switcher';
 import { useT } from '@/components/i18n/provider';
 import { LogoutButton } from '@/components/logout-button';
-import { CrownIcon, ProOpenButton } from '@/components/pro/pro-modal';
 import { useNavLinks, type NavKey } from './nav-links';
 
 /** Umumiy navbar: mascot logotipi, bo'limlar (faol bo'lim ajratib ko'rsatiladi), til almashtirgich (telefonda bo'limlar pastki panelda: bottom-nav.tsx). */
@@ -42,13 +41,7 @@ export function SiteHeader({ minimal = false, active, signedIn = false }: { mini
               ))}
             </nav>
           )}
-          <ProOpenButton
-            aria-label={t('pro.nav')}
-            className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl border-2 border-b-4 border-[#3a22a8] bg-linear-to-b from-[#7a5bff] to-accent px-2.5 text-[14px] font-extrabold text-white transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-3.5"
-          >
-            <CrownIcon size={18} />
-            <span className="hidden sm:inline">{t('pro.nav')}</span>
-          </ProOpenButton>
+          {/* Pro obuna tugmasi o'quvchilarga ko'rsatilmaydi (Pro huquqi olib tashlangan). Arxiv: components/pro/pro-modal.tsx, lug'atda `pro.*`. */}
           <LangSwitcher />
           {signedIn && <LogoutButton />}
         </div>
