@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
   // Faqat `next dev` dagi pastki-chap "N" belgisi; production'ga ta'sir qilmaydi.
   devIndicators: false,
   experimental: {
+    agentUpgrade: "security",
     // Admin JSON import (savollar + tarjimalar + chizmalar) 1 MB dan katta bo'lishi mumkin
     serverActions: { bodySizeLimit: "5mb" },
   },
