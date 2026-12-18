@@ -1,7 +1,7 @@
 import { DtmCalculator } from '@/components/dtm/calculator';
 import { PageShell } from '@/components/page-shell';
-import { PageHero } from '@/components/page-hero';
-import { Chip } from '@/components/ui/chip';
+import { ChartIcon } from '@/components/panel/icons';
+import { ButtonLink, PageHead, PageMain } from '@/components/panel/ui';
 import { levelMinScore } from '@/lib/dtm';
 import { getI18n } from '@/lib/i18n/server';
 import { Suspense } from 'react';
@@ -20,14 +20,19 @@ async function DtmPageContent({ searchParams }: PageProps<'/dtm'>) {
 
   return (
     <PageShell active="dtm">
-      <main className="mx-auto flex w-full max-w-[2200px] flex-1 flex-col gap-5 page-x py-6 lg:gap-[clamp(10px,2vh,24px)] lg:py-[clamp(10px,2vh,24px)]">
-        <PageHero art="mascot-celebrate">
-          <Chip tone="brand">{t('nav.dtm')}</Chip>
-          <h1 className="font-heading text-[32px] leading-[40px] font-semibold text-ink sm:text-[36px] sm:leading-[43px]">{t('dtm.title')}</h1>
-          <p className="text-[19px] leading-7 font-semibold text-muted">{t('dtm.lead')}</p>
-        </PageHero>
+      <PageMain>
+        <PageHead
+          title={t('dtm.title')}
+          lead={t('dtm.lead')}
+          action={
+            <ButtonLink href="/history" kind="outline" className="min-h-12 px-6">
+              <ChartIcon size={18} />
+              {t('dtm.toHistory')}
+            </ButtonLink>
+          }
+        />
         <DtmCalculator initialScore={score} initialLevel={level} />
-      </main>
+      </PageMain>
     </PageShell>
   );
 }

@@ -21,3 +21,12 @@ export function shortDate(iso: string, lang: Lang): string {
   const name = MONTHS[lang][month - 1];
   return day && name ? `${day} ${name}` : '';
 }
+
+/** ISO vaqt -> "17 dek 2026" (O'zbekiston vaqti bilan). */
+export function dateWithYear(iso: string, lang: Lang): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const year = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', year: 'numeric' }).format(d);
+  const s = shortDate(iso, lang);
+  return s ? `${s} ${year}` : '';
+}

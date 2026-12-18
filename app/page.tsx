@@ -14,7 +14,7 @@ async function HomeContent() {
   const [{ t, lang }, participant] = await Promise.all([getI18n(), requireParticipant('/')]);
   const raw = await loadHomeData(lang);
   return (
-    <PageShell home={{ fullName: participant.fullName }}>
+    <PageShell fit fullName={participant.fullName}>
       <HomeView raw={raw} fullName={participant.fullName} t={t} lang={lang} />
     </PageShell>
   );

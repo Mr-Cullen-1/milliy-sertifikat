@@ -40,6 +40,144 @@ function LockIcon() {
   );
 }
 
+const chipTone: Record<ReviewStatus, string> = { ok: 'bg-[#e8f8f1] text-[#137b5d]', wrong: 'bg-[#fdeceb] text-[#b8402b]', empty: 'bg-[#f1f0f7] text-[#6c6b83]' };
+const cell: Record<ReviewStatus, string> = {
+  ok: 'bg-[#e8f8f1] text-[#137b5d] hover:bg-[#d9f2e8]',
+  wrong: 'bg-[#fdeceb] text-[#b8402b] hover:bg-[#fadad7]',
+  empty: 'bg-[#f1f0f7] text-[#6c6b83] hover:bg-[#e8e6f2]',
+};
+const mark: Record<ReviewStatus, string> = { ok: '✓', wrong: '✕', empty: '–' };
+
+function TableView({ items, onOpen, statusLabel }: { items: ReviewItem[]; onOpen: (i: number) => void; statusLabel: (s: ReviewStatus) => string }) {
+  const t = useT();
+  const [only, setOnly] = useState<'all' | 'wrong'>('all');
+  const wrongCount = items.filter((i) => i.status !== 'ok').length;
+  const rows = items.map((it, i) => ({ it, i })).filter(({ it }) => only === 'all' || it.status !== 'ok');
+  const tab = (on: boolean) => `min-h-10 rounded-[10px] px-4 text-[15px] font-[620] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6041ce] ${on ? 'bg-white text-[#5332bc] shadow-[0_1px_4px_-1px_#28224f30]' : 'text-[#6c6b83] hover:text-[#1e1b39]'}`;
+  const pill: Record<ReviewStatus, string> = { ok: 'bg-[#e8f8f1] text-[#137b5d]', wrong: 'bg-[#fdeceb] text-[#b8402b]', empty: 'bg-[#f1f0f7] text-[#6c6b83]' };
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eeeef5] px-[clamp(16px,2vw,40px)] py-[clamp(10px,1.6vh,22px)]">
+        <h2 className="text-[clamp(20px,2.6vh,25px)] leading-tight font-[680] tracking-[-.8px] text-[#1e1b39]">{t('result.review')}</h2>
+        <div role="group" aria-label={t('result.review')} className="inline-flex gap-1 rounded-[13px] bg-[#f1f0f7] p-1">
+          <button type="button" aria-pressed={only === 'all'} onClick={() => setOnly('all')} className={tab(only === 'all')}>
+            {t('practice.tabAll', { n: items.length })}
+          </button>
+          <button type="button" aria-pressed={only === 'wrong'} onClick={() => setOnly('wrong')} className={tab(only === 'wrong')}>
+            {t('practice.tabWrong', { n: wrongCount })}
+          </button>
+        </div>
+      </div>
+      <div className="grid grid-cols-[44px_minmax(0,1fr)_auto_18px] gap-x-3 border-b border-[#eeeef5] bg-[#faf9fd] px-[clamp(16px,2vw,40px)] py-3 text-[14px] font-[560] text-[#6c6b83] md:grid-cols-[64px_minmax(0,1fr)_minmax(0,1fr)_150px_24px] md:gap-x-5">
+        <span>{t('practice.colNo')}</span>
+        <span className="md:hidden">{t('practice.colYour')} → {t('practice.colCorrect')}</span>
+        <span className="hidden md:block">{t('practice.colYour')}</span>
+        <span className="hidden md:block">{t('practice.colCorrect')}</span>
+        <span className="col-start-3 text-right md:col-start-auto md:text-left">{t('practice.colStatus')}</span>
+        <span />
+      </div>
+      <ol className="min-h-0 flex-1 xl:overflow-y-auto">
+        {rows.map(({ it, i }) => (
+          <li key={it.position} className="border-b border-[#eeeef5] last:border-b-0">
+            {it.locked ? null : (
+              <button
+                type="button"
+                onClick={() => onOpen(i)}
+                aria-label={t('practice.openQ', { n: it.position })}
+                className="grid min-h-[clamp(44px,5.4vh,62px)] w-full grid-cols-[44px_minmax(0,1fr)_auto_18px] items-center gap-x-3 px-[clamp(16px,2vw,40px)] py-2 text-left hover:bg-[#faf9fe] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#6041ce] md:grid-cols-[64px_minmax(0,1fr)_minmax(0,1fr)_150px_24px] md:gap-x-5"
+              >
+                <span className="text-[16px] font-[560] text-[#1e1b39]">{it.position}</span>
+                <span className="min-w-0 text-[15.5px] font-[560] break-words text-[#1e1b39] md:hidden">
+                  {it.given}
+                  {it.status !== 'ok' && it.correct && <span className="block text-[14px] font-[500] text-[#137b5d]">→ {it.correct}</span>}
+                </span>
+                <span className="hidden min-w-0 text-[16px] font-[560] break-words text-[#1e1b39] md:block">{it.given}</span>
+                <span className="hidden min-w-0 text-[16px] font-[560] break-words text-[#1e1b39] md:block">{it.correct ?? ''}</span>
+                <span className={`inline-flex w-fit items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-[14.5px] font-[620] ${pill[it.status]}`}>
+                  <span aria-hidden>{mark[it.status]}</span>
+                  {statusLabel(it.status)}
+                </span>
+                <span aria-hidden className="text-[#6c6b83]">›</span>
+              </button>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function CompactGrid({
+  items,
+  counts,
+  onOpen,
+  firstWrong,
+  statusLabel,
+}: {
+  items: ReviewItem[];
+  counts: Record<ReviewStatus, number>;
+  onOpen: (i: number) => void;
+  firstWrong: number;
+  statusLabel: (s: ReviewStatus) => string;
+}) {
+  const t = useT();
+  const pro = useProModal();
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-[clamp(10px,2vh,20px)]">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 className="text-[clamp(20px,2.6vh,25px)] leading-tight font-[680] tracking-[-.8px] text-[#1e1b39]">{t('result.review')}</h2>
+        {firstWrong >= 0 && (
+          <button
+            type="button"
+            onClick={() => onOpen(firstWrong)}
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg text-[14.5px] font-[620] text-[#5332bc] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6041ce]"
+          >
+            {t('result.seeMistakes')} <span aria-hidden>›</span>
+          </button>
+        )}
+      </div>
+      <ul className="flex flex-wrap gap-2.5" aria-label={t('result.review')}>
+        {(['ok', 'wrong', 'empty'] as const).map((s) => (
+          <li key={s} className={`inline-flex items-center gap-1.5 rounded-[11px] px-3 py-1.5 text-[14px] font-[620] ${chipTone[s]}`}>
+            <span aria-hidden>{mark[s]}</span>
+            {t(s === 'ok' ? 'result.nOk' : s === 'wrong' ? 'result.nWrong' : 'result.nEmpty', { n: counts[s] })}
+          </li>
+        ))}
+      </ul>
+      <ol className="grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-[clamp(8px,1.2vh,14px)] sm:grid-cols-[repeat(auto-fill,minmax(72px,1fr))] xl:grid-cols-9">
+        {items.map((it, i) => (
+          <li key={it.position}>
+            {it.locked ? (
+              <button
+                type="button"
+                onClick={() => pro.open()}
+                aria-label={`${it.position}: ${t('pro.cardButton')}`}
+                className="flex h-[clamp(44px,4.6vh,56px)] w-full items-center justify-center gap-1 rounded-2xl bg-[#f1f0f7] text-[16px] font-[650] text-[#6c6b83] hover:bg-[#e8e6f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6041ce]"
+              >
+                {it.position}
+                <LockIcon />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onOpen(i)}
+                aria-label={`${it.position}: ${statusLabel(it.status)}`}
+                className={`flex h-[clamp(44px,4.6vh,56px)] w-full items-center justify-center gap-1.5 rounded-2xl text-[clamp(16px,2vh,19px)] font-[650] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6041ce] ${cell[it.status]}`}
+              >
+                {it.position}
+                <span aria-hidden className="text-[.85em]">
+                  {mark[it.status]}
+                </span>
+              </button>
+            )}
+          </li>
+        ))}
+      </ol>
+      <p className="text-[14.5px] font-[480] text-[#64617c]">{t('result.pickHint')}</p>
+    </div>
+  );
+}
+
 const badge: Record<ReviewStatus, string> = { ok: 'bg-success', wrong: 'bg-danger', empty: 'bg-faint' };
 const tile: Record<ReviewStatus, string> = {
   ok: 'border-success-line bg-success-soft/60 hover:bg-success-soft',
@@ -57,7 +195,13 @@ export function ReviewGrid({
   listClassName = 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 lg:gap-4',
   autoOpen = false,
   savedIds = [],
+  compact = false,
+  table = false,
 }: {
+  /** Ixcham ko'rinish (natija sahifasi): sarlavha, holat chiplari, raqamli katakchalar va "Xatolarni ko'rish" havolasi. */
+  compact?: boolean;
+  /** Mashq natijasi: savollar jadvali (raqam, javob, to'g'ri javob, holat) va "Barchasi / Xatolar" almashtirgichi. */
+  table?: boolean;
   items: ReviewItem[];
   listClassName?: string;
   /** Imtihon topshirilgan zahoti: 1-savol tahlili oynasi o'zi ochiladi. */
@@ -85,10 +229,22 @@ export function ReviewGrid({
 
   const statusLabel = (s: ReviewStatus) => (s === 'ok' ? t('result.ok') : s === 'wrong' ? t('result.wrong') : t('result.empty'));
   const item = open !== null ? items[open] : null;
+  const count = (s: ReviewStatus) => items.filter((i) => i.status === s && !i.locked).length;
+  const firstWrong = items.findIndex((i) => (i.status === 'wrong' || i.status === 'empty') && !i.locked);
 
   return (
     <>
-      <ol className={`grid gap-3 ${listClassName}`}>
+      {compact && (
+        <CompactGrid
+          items={items}
+          counts={{ ok: count('ok'), wrong: count('wrong'), empty: count('empty') }}
+          onOpen={setOpen}
+          firstWrong={firstWrong}
+          statusLabel={statusLabel}
+        />
+      )}
+      {table && <TableView items={items} onOpen={setOpen} statusLabel={statusLabel} />}
+      <ol className={`grid gap-3 ${listClassName} ${compact || table ? 'hidden' : ''}`}>
         {items.map((it, i) => (
           <li key={it.position}>
             {it.locked ? (

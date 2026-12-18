@@ -1,187 +1,216 @@
 'use client';
 
 import { useState } from 'react';
+import { Art } from '@/components/art';
 import { useLang, useT } from '@/components/i18n/provider';
-import { DTM_MAX, type DtmSubject } from '@/config/dtm';
+import { ChevronDownIcon, InfoIcon } from '@/components/panel/icons';
+import { card, cardSoft, focusRing } from '@/components/panel/ui';
+import { DTM_FULL_SCORE, DTM_MAX, type DtmSubject } from '@/config/dtm';
 import { dtmPoints, levelMinScore, LEVELS } from '@/lib/dtm';
 import { formatPoints, formatScore } from '@/lib/format';
 
 const SUBJECTS: DtmSubject[] = ['first', 'second', 'mandatory'];
+const inputCls = `h-14 w-full rounded-2xl border border-[#e1e0ec] bg-white px-4 text-[18px] font-[500] text-[#1e1b39] ${focusRing}`;
+const cardTitle = 'text-[clamp(20px,2.6vh,25px)] leading-tight font-[680] tracking-[-.8px] text-[#1e1b39]';
 
-const field = 'w-full rounded-2xl border-2 border-b-[5px] border-line bg-white px-4 py-3.5 lg:py-[clamp(7px,1.4vh,14px)] text-[19px] font-bold text-ink outline-none focus:border-accent';
-
+/** DTM kalkulyatori: ball yoki daraja bo'yicha, fan o'rni va natija bir joyda. Hisob lib/dtm.ts va config/dtm.ts dan. */
 export function DtmCalculator({ initialScore, initialLevel }: { initialScore?: number; initialLevel?: string }) {
   const t = useT();
   const lang = useLang();
-  const startWithScore = initialScore !== undefined && !initialLevel;
+  const startWithScore = initialScore !== undefined;
   const [mode, setMode] = useState<'level' | 'score'>(startWithScore ? 'score' : 'level');
   const [level, setLevel] = useState(initialLevel && levelMinScore(initialLevel) !== undefined ? initialLevel : '');
-  const [scoreText, setScoreText] = useState(initialScore !== undefined ? String(Math.round(initialScore * 10) / 10) : '');
+  const [scoreText, setScoreText] = useState(initialScore !== undefined ? String(Math.round(initialScore * 10) / 10).replace('.', ',') : '');
   const [subject, setSubject] = useState<DtmSubject>('first');
 
   const parsedScore = scoreText.trim() === '' ? NaN : Number(scoreText.replace(',', '.'));
   const scoreValid = Number.isFinite(parsedScore) && parsedScore >= 0 && parsedScore <= 75;
   const score = mode === 'level' ? (level ? levelMinScore(level) : undefined) : scoreValid ? parsedScore : undefined;
   const result = score === undefined ? null : dtmPoints(subject, score);
-  const subjectLabel: Record<DtmSubject, string> = {
-    first: t('dtm.subjectFirst'),
-    second: t('dtm.subjectSecond'),
-    mandatory: t('dtm.subjectMandatory'),
-  };
+  const subjectLabel: Record<DtmSubject, string> = { first: t('dtm.colFirst'), second: t('dtm.colSecond'), mandatory: t('dtm.subjectMandatory') };
+  const proportional = result !== null && result.level !== null && subject !== 'mandatory' && score !== undefined && score < DTM_FULL_SCORE;
 
   return (
-    <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:items-start lg:gap-[clamp(10px,2vh,24px)]">
+    <div className="flex flex-col gap-[clamp(10px,2.2vh,24px)]">
       {initialScore !== undefined && initialLevel && (
-        <p className="order-first rounded-2xl bg-accent-soft px-4 py-3 text-[17px] font-bold text-accent lg:col-span-2 2xl:col-span-3">
-          {t('dtm.fromMock', { score: formatScore(initialScore, lang), level: initialLevel })}
-        </p>
+        <p className="rounded-2xl bg-[#f0ebff] px-5 py-3.5 text-[16px] font-[600] text-[#5332bc]">{t('dtm.fromMock', { score: formatScore(initialScore, lang), level: initialLevel })}</p>
       )}
 
-      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[clamp(10px,2vh,24px)] 2xl:contents">
-        <div className="order-1 2xl:col-start-1 2xl:row-span-2 2xl:row-start-1 flex flex-col gap-5 rounded-3xl border-2 border-b-[5px] border-line-strong bg-white p-5 shadow-card sm:p-6 lg:gap-[clamp(8px,1.8vh,20px)] lg:p-[clamp(12px,2.2vh,24px)]">
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-[17px] font-extrabold text-ink">{t('dtm.mode')}</legend>
-            <div className="flex flex-wrap gap-3">
-              {(['level', 'score'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={mode === m}
-                  onClick={() => setMode(m)}
-                  className={
-                    'rounded-2xl border-2 border-b-[5px] px-4 py-2.5 text-[17px] font-extrabold lg:py-[clamp(5px,1.1vh,10px)] ' +
-                    (mode === m ? 'border-selected bg-accent-soft text-ink' : 'border-line bg-white text-muted hover:bg-surface')
-                  }
-                >
-                  {m === 'level' ? t('dtm.byLevel') : t('dtm.byScore')}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+      <div className="grid gap-[clamp(10px,2.2vh,24px)] xl:grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] xl:items-start xl:gap-6">
+        <section className={`${card} flex flex-col gap-[clamp(14px,2.6vh,28px)] p-[clamp(18px,2.8vh,34px)] xl:order-none`} aria-label={t('dtm.methodTitle')}>
+          <h2 className={cardTitle}>{t('dtm.methodTitle')}</h2>
+          <div role="group" aria-label={t('dtm.mode')} className="grid grid-cols-2 gap-1 rounded-2xl bg-[#f1f0f7] p-1">
+            {(['score', 'level'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                onClick={() => setMode(m)}
+                className={`min-h-12 rounded-xl px-3 text-[16px] font-[620] transition ${focusRing} ${mode === m ? 'bg-white text-[#5332bc] shadow-[0_1px_5px_-1px_#28224f30]' : 'text-[#52496d] hover:text-[#1e1b39]'}`}
+              >
+                {m === 'level' ? t('dtm.byLevel') : t('dtm.byScore')}
+              </button>
+            ))}
+          </div>
 
           {mode === 'level' ? (
-            <div className="flex flex-col gap-2">
-              <label htmlFor="dtm-level" className="text-[17px] font-extrabold text-ink">
+            <div className="flex flex-col gap-2.5">
+              <label htmlFor="dtm-level" className="text-[16.5px] font-[640] text-[#1e1b39]">
                 {t('dtm.level')}
               </label>
-              <select id="dtm-level" value={level} onChange={(e) => setLevel(e.target.value)} className={field}>
-                <option value="">{t('dtm.levelPlaceholder')}</option>
-                {LEVELS.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.code} ({l.min}+)
-                  </option>
-                ))}
-              </select>
-              <p className="text-[15px] font-semibold text-muted">{t('dtm.levelBasis')}</p>
+              <span className="relative block">
+                <select id="dtm-level" value={level} onChange={(e) => setLevel(e.target.value)} className={`${inputCls} appearance-none pr-12`}>
+                  <option value="">{t('dtm.levelPlaceholder')}</option>
+                  {LEVELS.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.code} ({l.min}+)
+                    </option>
+                  ))}
+                </select>
+                <ChevronDownIcon size={18} className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#6c6b83]" />
+              </span>
+              <p className="text-[14.5px] font-[480] text-[#64617c]">{t('dtm.levelBasis')}</p>
             </div>
           ) : (
-            <div className="flex flex-col gap-2">
-              <label htmlFor="dtm-score" className="text-[17px] font-extrabold text-ink">
-                {t('dtm.score')}
+            <div className="flex flex-col gap-2.5">
+              <label htmlFor="dtm-score" className="text-[16.5px] font-[640] text-[#1e1b39]">
+                {t('dtm.scoreLabel')}
               </label>
-              <input
-                id="dtm-score"
-                inputMode="decimal"
-                value={scoreText}
-                onChange={(e) => setScoreText(e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5))}
-                placeholder="62.4"
-                aria-invalid={scoreText !== '' && !scoreValid}
-                className={field}
-              />
-              {scoreText !== '' && !scoreValid && <p className="text-[15px] font-bold text-danger">{t('dtm.scoreInvalid')}</p>}
+              <span className="relative block">
+                <input
+                  id="dtm-score"
+                  inputMode="decimal"
+                  value={scoreText}
+                  onChange={(e) => setScoreText(e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5))}
+                  placeholder="62,4"
+                  aria-invalid={scoreText !== '' && !scoreValid}
+                  className={`${inputCls} pr-20`}
+                />
+                {result?.level && <span className="absolute top-1/2 right-3 -translate-y-1/2 rounded-[10px] bg-[#f0ebff] px-3 py-1.5 text-[14.5px] font-[650] text-[#5a36cb]">{result.level}</span>}
+              </span>
+              {scoreText !== '' && !scoreValid && (
+                <p role="alert" className="text-[14.5px] font-[600] text-[#b8402b]">
+                  {t('dtm.scoreInvalid')}
+                </p>
+              )}
             </div>
           )}
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-[17px] font-extrabold text-ink">{t('dtm.subject')}</legend>
-            <div className="grid gap-3 min-[480px]:grid-cols-3">
-              {SUBJECTS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={subject === s}
-                  onClick={() => setSubject(s)}
-                  className={
-                    'flex flex-col items-start gap-0.5 rounded-2xl border-2 border-b-[5px] px-4 py-3 text-left lg:py-[clamp(6px,1.2vh,12px)] ' +
-                    (subject === s ? 'border-selected bg-accent-soft' : 'border-line bg-white hover:bg-surface')
-                  }
-                >
-                  <span className="text-[17px] font-extrabold text-ink">{subjectLabel[s]}</span>
-                  <span className="text-[14px] font-bold text-muted">{t('dtm.max', { n: DTM_MAX[s] })}</span>
-                </button>
-              ))}
+          <hr className="border-[#eeeef5]" />
+
+          <fieldset className="flex flex-col gap-3.5">
+            <legend className="mb-3.5 text-[clamp(18px,2.4vh,22px)] font-[680] tracking-[-.5px] text-[#1e1b39]">{t('dtm.subjectQ')}</legend>
+            <div role="radiogroup" aria-label={t('dtm.subjectQ')} className="flex flex-col gap-3">
+              {SUBJECTS.map((s) => {
+                const on = subject === s;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setSubject(s)}
+                    className={`flex min-h-[72px] items-center gap-4 rounded-2xl border px-5 py-3 text-left transition ${focusRing} ${on ? 'border-[#6041ce] bg-[#f3efff]' : 'border-[#e1e0ec] bg-white hover:bg-[#faf9fe]'}`}
+                  >
+                    <span aria-hidden className={`flex size-[22px] shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-[#6041ce]' : 'border-[#cfcde0]'}`}>
+                      {on && <span className="size-[10px] rounded-full bg-[#6041ce]" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[17.5px] font-[650] text-[#1e1b39]">{subjectLabel[s]}</span>
+                      <span className="block text-[15px] font-[480] text-[#64617c]">{s === 'mandatory' ? t('dtm.hintGeneral') : t('dtm.hintSpecial')}</span>
+                    </span>
+                    <span className={`shrink-0 rounded-[10px] px-3 py-1.5 text-[14.5px] font-[640] ${on ? 'bg-[#e8e2ff] text-[#5332bc]' : 'bg-[#f1f0f7] text-[#6c6b83]'}`}>{t('dtm.upTo', { n: DTM_MAX[s] })}</span>
+                  </button>
+                );
+              })}
             </div>
           </fieldset>
-        </div>
-
-        <section
-          aria-live="polite"
-          aria-label={t('dtm.result')}
-          className="order-2 2xl:col-start-2 2xl:row-start-1 rounded-[20px] border-2 border-b-[5px] border-success-line bg-success-soft p-5 shadow-card sm:p-6 lg:p-[clamp(10px,1.8vh,24px)]"
-        >
-          <p className="text-[15px] font-extrabold text-muted">{t('dtm.result')}</p>
-          {result === null ? (
-            <p className="mt-1 text-[19px] font-bold text-muted">{mode === 'level' ? t('dtm.levelPlaceholder') : t('dtm.score')}</p>
-          ) : result.level === null ? (
-            <p className="mt-1 text-[19px] font-extrabold text-brand-ink">{t('dtm.none')}</p>
-          ) : (
-            <>
-              <p className="mt-1 flex items-end gap-2 leading-none">
-                <span className="text-[56px] font-black text-success-ink lg:text-[clamp(40px,5.6vh,56px)]">{formatPoints(result.points, lang)}</span>
-                <span className="pb-1.5 text-[24px] font-extrabold text-muted">/ {result.max}</span>
-              </p>
-              <p className="mt-2 text-[17px] font-bold text-ink-soft">
-                {result.level} · {t('dtm.percent', { pct: formatScore(result.percent, lang) })}
-              </p>
-            </>
-          )}
         </section>
-      </div>
 
-      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[clamp(10px,2vh,24px)] 2xl:contents">
-        <section className="order-3 2xl:col-start-2 2xl:row-start-2 flex flex-col gap-3" aria-label={t('dtm.tableTitle')}>
-          <h2 className="font-heading text-[22px] font-semibold text-ink">{t('dtm.tableTitle')}</h2>
-          <div className="overflow-x-auto rounded-2xl border-2 border-line bg-white shadow-card">
-            <table className="w-full min-w-[420px] border-collapse text-left text-[16px]">
-              <thead className="bg-surface text-[14px] font-extrabold text-muted">
-                <tr>
-                  <th className="px-3 py-2.5 lg:py-[clamp(3px,.8vh,10px)]">{t('dtm.colLevel')}</th>
-                  <th className="px-3 py-2.5 lg:py-[clamp(3px,.8vh,10px)]">{t('dtm.colScore')}</th>
-                  {SUBJECTS.map((s) => (
-                    <th key={s} className="px-3 py-2.5 lg:py-[clamp(3px,.8vh,10px)]">
-                      {subjectLabel[s]}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="font-bold text-ink">
-                {LEVELS.map((l) => (
-                  <tr key={l.code} className="border-t-2 border-line">
-                    <td className="px-3 py-2.5 lg:py-[clamp(3px,.8vh,10px)] font-extrabold">{l.code}</td>
-                    <td className="px-3 py-2.5 lg:py-[clamp(3px,.8vh,10px)]">{l.min}+</td>
-                    {SUBJECTS.map((s) => (
-                      <td key={s} className="px-3 py-2.5 lg:py-[clamp(3px,.8vh,10px)]">
-                        {formatPoints(dtmPoints(s, l.min).points, lang)}
-                      </td>
-                    ))}
+        <div className="flex min-w-0 flex-col gap-[clamp(10px,2.2vh,24px)]">
+          <section aria-live="polite" aria-label={t('dtm.result')} className={`${cardSoft} relative overflow-hidden p-[clamp(18px,2.8vh,34px)]`}>
+            <p className="text-[16px] font-[480] text-[#64617c]">{t('dtm.estimate')}</p>
+            {result === null ? (
+              <p className="mt-3 text-[18px] font-[560] text-[#52496d]">{t('dtm.emptyResult')}</p>
+            ) : result.level === null ? (
+              <p className="mt-3 text-[18px] font-[620] text-[#5332bc]">{t('dtm.none')}</p>
+            ) : (
+              <>
+                <p className="mt-2 flex items-end gap-3 leading-none">
+                  <span className="text-[clamp(44px,7vh,68px)] font-[700] tracking-[-2.5px] text-[#1e1b39]">{formatPoints(result.points, lang)}</span>
+                  <span className="pb-2 text-[clamp(20px,3vh,30px)] font-[500] text-[#6c6b83]">/ {result.max}</span>
+                </p>
+                <p className="mt-4 flex flex-wrap items-center gap-3">
+                  <span className="rounded-[10px] bg-white px-3 py-1.5 text-[15px] font-[650] text-[#5a36cb]">{result.level}</span>
+                  <span className="text-[clamp(16px,2.2vh,19px)] font-[640] text-[#1e1b39]">{t('dtm.maxPct', { pct: formatScore(result.percent, lang) })}</span>
+                </p>
+                <div className="mt-4 h-2.5 max-w-[70%] overflow-hidden rounded-full bg-white/70" role="img" aria-label={`${Math.round(result.percent)}%`}>
+                  <div className="h-full rounded-full bg-[#7552dd]" style={{ width: `${result.percent}%` }} />
+                </div>
+                {proportional && score !== undefined && (
+                  <p className="mt-4 text-[15.5px] font-[480] text-[#64617c]">
+                    {formatScore(score, lang)} ÷ {DTM_FULL_SCORE} × {result.max} ≈ {formatPoints(result.points, lang)}
+                  </p>
+                )}
+              </>
+            )}
+            <Art name="chart" width={120} className="pointer-events-none absolute top-5 right-6 hidden h-auto w-[clamp(70px,10vh,120px)] sm:block" />
+          </section>
+
+          <section className={`${card} overflow-hidden`} aria-label={t('dtm.byLevelTitle')}>
+            <div className="flex items-center justify-between gap-3 px-[clamp(18px,2.8vh,34px)] py-[clamp(14px,2.2vh,24px)]">
+              <h2 className={cardTitle}>{t('dtm.byLevelTitle')}</h2>
+              <span className="inline-flex items-center gap-2 text-[14.5px] font-[480] text-[#64617c]">
+                <InfoIcon size={16} />
+                {t('dtm.lowerBound')}
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[460px] border-collapse text-left">
+                <thead className="border-y border-[#eeeef5] bg-[#faf9fd] text-[14.5px] font-[560] text-[#6c6b83]">
+                  <tr>
+                    <th scope="col" className="px-[clamp(18px,2.8vh,34px)] py-3 font-[560]">{t('dtm.colLevel')}</th>
+                    <th scope="col" className="px-3 py-3 font-[560]">{t('dtm.colScore')}</th>
+                    <th scope="col" className="px-3 py-3 font-[560]">{t('dtm.colFirst')}</th>
+                    <th scope="col" className="px-3 py-3 font-[560]">{t('dtm.colSecond')}</th>
+                    <th scope="col" className="px-[clamp(18px,2.8vh,34px)] py-3 text-right font-[560]">{t('dtm.colMandatory')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section className="order-4 2xl:col-start-3 2xl:row-span-2 2xl:row-start-1 flex flex-col gap-2 rounded-2xl border-2 border-line-strong bg-white p-5 shadow-card lg:gap-[clamp(3px,.8vh,8px)] lg:p-[clamp(10px,1.8vh,20px)]" aria-label={t('dtm.rulesTitle')}>
-          <h2 className="font-heading text-[20px] font-semibold text-ink">{t('dtm.rulesTitle')}</h2>
-          <ul className="flex list-disc flex-col gap-1.5 pl-5 lg:gap-[clamp(1px,.4vh,6px)] text-[16px] leading-6 font-semibold text-ink-soft">
-            <li>{t('dtm.ruleTop')}</li>
-            <li>{t('dtm.ruleProportional')}</li>
-            <li>{t('dtm.ruleMandatory')}</li>
-          </ul>
-          <p className="mt-1 text-[15px] leading-6 font-bold text-brand-ink">{t('dtm.caveat')}</p>
-          <p className="text-[14px] leading-5 font-semibold text-muted">{t('dtm.source')}</p>
-        </section>
+                </thead>
+                <tbody className="text-[16.5px] font-[480] text-[#1e1b39]">
+                  {LEVELS.map((l) => {
+                    const on = result?.level === l.code;
+                    return (
+                      <tr key={l.code} className={`border-b border-[#eeeef5] last:border-b-0 ${on ? 'bg-[#faf7ff]' : ''}`} aria-current={on ? 'true' : undefined}>
+                        <th scope="row" className="px-[clamp(18px,2.8vh,34px)] py-[clamp(7px,1.5vh,16px)] text-left">
+                          <span className={`inline-block rounded-[9px] px-3 py-1 text-[14.5px] font-[650] ${on ? 'bg-[#e8e2ff] text-[#5332bc]' : 'bg-[#f1f0f7] text-[#52496d]'}`}>{l.code}</span>
+                          {on && <span className="sr-only"> ✓</span>}
+                        </th>
+                        <td className="px-3 tabular-nums">{l.min}</td>
+                        {SUBJECTS.map((s) => (
+                          <td key={s} className={`px-3 tabular-nums ${s === 'mandatory' ? 'px-[clamp(18px,2.8vh,34px)] text-right' : ''}`}>
+                            {formatPoints(dtmPoints(s, l.min).points, lang)}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
       </div>
+
+      <section className="flex items-start gap-3.5 rounded-3xl bg-[#f1f0f7] px-[clamp(16px,2.4vw,30px)] py-[clamp(14px,2.2vh,22px)] text-[14.5px] leading-[1.6] font-[480] text-[#64617c]" aria-label={t('dtm.rulesTitle')}>
+        <InfoIcon size={20} className="mt-0.5 shrink-0" />
+        <div className="space-y-1.5">
+          <p>
+            <strong className="font-[650] text-[#52496d]">{t('dtm.orderTitle')}</strong> {t('dtm.ruleTop')} {t('dtm.ruleProportional')} {t('dtm.ruleMandatory')}
+          </p>
+          <p>{t('dtm.caveat')}</p>
+          <p className="text-[13.5px]">{t('dtm.source')}</p>
+        </div>
+      </section>
     </div>
   );
 }

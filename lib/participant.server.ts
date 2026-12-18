@@ -1,5 +1,6 @@
 import 'server-only';
 import { redirect } from 'next/navigation';
+import { cache } from 'react';
 import { createClient } from './supabase/server';
 
 export interface Participant {
@@ -14,7 +15,7 @@ export interface Participant {
 }
 
 /** Joriy brauzer sessiyasidagi ishtirokchi; sessiya yoki profil bo'lmasa null. */
-export async function getParticipant(): Promise<Participant | null> {
+export const getParticipant = cache(async function getParticipant(): Promise<Participant | null> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const id = data?.claims.sub;
@@ -31,7 +32,7 @@ export async function getParticipant(): Promise<Participant | null> {
     complete: profile.name.trim() !== '' && !!profile.phone && !!profile.grade,
     isPro: profile.is_pro,
   };
-}
+});
 
 /** Brauzerda ishtirokchi sessiyasi bor-yo'qligi (JWT lokal tekshiriladi, bazaga murojaat yo'q). */
 export async function hasSession(): Promise<boolean> {

@@ -34,11 +34,11 @@ describe('PracticeSetup', () => {
   const out = render(groups);
 
   it("bo'lim, qiyinlik, rejim, savollar soni bo'limlari va mavjud savollar soni chiqadi", () => {
-    for (const label of [uz.practice.block, uz.practice.difficulty, uz.practice.mode, uz.practice.count]) expect(out).toContain(label);
+    for (const label of [uz.practice.block, uz.practice.topic, uz.practice.difficulty, uz.practice.modeTitle, uz.practice.count]) expect(out).toContain(label);
     expect(out).toContain('80 ta savol mavjud');
     expect(out).toContain('1.1'); // element kodi ko'rinadi
-    expect(out).toContain('Sonlar va amallar'); // bo'lim sarlavhasi
-    expect(out).toContain('318 ta savol mavjud');
+    expect(out).toContain('Sonlar va amallar'); // bo'lim tanlovida
+    expect(out).toContain('Tenglama va tengsizliklar'); // boshqa bo'lim ro'yxatda bor
     for (const m of [uz.practice.modePractice, uz.practice.modeTimed, uz.practice.modeExam]) expect(out).toContain(m);
   });
 

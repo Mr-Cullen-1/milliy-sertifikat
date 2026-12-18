@@ -22,7 +22,10 @@ const NAV = [
  * Bosh sahifa navbari (maket: reference.html): oq, 88 px + 1 px chiziq; logotip, 6 bo'lim (faol: "Bosh sahifa"), til va profil menyusi.
  * Bo'limlar lg dan kattada; kichikda pastki navigatsiya paneli (BottomNav) ishlaydi.
  */
-export function HomeHeader({ fullName }: { fullName: string }) {
+export type HeaderKey = (typeof NAV)[number]['key'];
+
+/** fullName bo'lmasa (kirmagan foydalanuvchi): faqat logotip va til; bo'limlar va profil menyusi ko'rsatilmaydi. */
+export function HomeHeader({ fullName, active = 'home' }: { fullName?: string; active?: HeaderKey | null }) {
   const t = useT();
   const label = {
     home: t('common.home'),
@@ -38,20 +41,20 @@ export function HomeHeader({ fullName }: { fullName: string }) {
       <div className="mx-auto flex h-16 w-full max-w-[2200px] items-center justify-between gap-3 page-x lg:h-[clamp(60px,8.7vh,88px)]">
         <Link href="/" aria-label={`A+ Mock · ${t('common.home')}`} className="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
           <Image src="/brand/aplus-mock-icon.png" alt="" width={48} height={48} priority className="relative -top-0.5 size-10 shrink-0 lg:size-12" />
-          <span className="text-[22px] font-[785] tracking-[-1.1px] whitespace-nowrap text-[#1e1b39] max-xl:lg:sr-only lg:text-[27px] lg:tracking-[-1.35px]">A+ Mock</span>
+          <span className={`text-[22px] font-[785] tracking-[-1.1px] whitespace-nowrap text-[#1e1b39] lg:text-[27px] lg:tracking-[-1.35px] ${fullName === undefined ? '' : 'max-xl:lg:sr-only'}`}>A+ Mock</span>
         </Link>
 
-        <nav aria-label={t('nav.menu')} className="mr-auto ml-6 hidden h-full items-center gap-4 lg:flex xl:ml-[58px] xl:gap-[35px]">
+        {fullName === undefined ? <span className="mr-auto" /> : <nav aria-label={t('nav.menu')} className="mr-auto ml-6 hidden h-full items-center gap-4 lg:flex xl:ml-[58px] xl:gap-[35px]">
           {NAV.map((n) => {
-            const active = n.key === 'home';
+            const isActive = n.key === active;
             return (
               <Link
                 key={n.key}
                 href={n.href}
-                aria-current={active ? 'page' : undefined}
+                aria-current={isActive ? 'page' : undefined}
                 className={
                   'relative flex h-full items-center text-[15.5px] tracking-[-.35px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ' +
-                  (active
+                  (isActive
                     ? 'font-[675] text-[#5632c5] after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-t-[3px] after:bg-[#6740e1] after:content-[""]'
                     : 'font-[545] text-[#5b5971] hover:text-[#1e1b39]')
                 }
@@ -60,12 +63,16 @@ export function HomeHeader({ fullName }: { fullName: string }) {
               </Link>
             );
           })}
-        </nav>
+        </nav>}
 
         <div className="flex items-center gap-2 sm:gap-[23px]">
           <LangSwitcher variant="plain" />
-          <span aria-hidden className="hidden h-[27px] w-px bg-[#e7e7f0] sm:block" />
-          <ProfileMenu fullName={fullName} />
+          {fullName !== undefined && (
+            <>
+              <span aria-hidden className="hidden h-[27px] w-px bg-[#e7e7f0] sm:block" />
+              <ProfileMenu fullName={fullName} />
+            </>
+          )}
         </div>
       </div>
     </header>
