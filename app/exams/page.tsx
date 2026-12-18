@@ -39,13 +39,13 @@ export default async function ExamsPage() {
 
   return (
     <PageShell active="exams">
-      <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-5 px-4 py-4 sm:px-6 lg:gap-5">
+      <main className="mx-auto flex w-full max-w-[2200px] flex-1 flex-col gap-5 page-x py-4 lg:gap-[clamp(10px,2vh,20px)] lg:py-[clamp(10px,2vh,16px)]">
         <PageHero art="mascot-pencil">
           <Chip>{t('common.appName')}</Chip>
           <h1 className="font-heading text-[32px] leading-[40px] font-semibold text-ink sm:text-[36px] sm:leading-[43px]">{t('exams.title')}</h1>
         </PageHero>
 
-        <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6" aria-label={t('exams.title')}>
+        <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6 2xl:grid-cols-4" aria-label={t('exams.title')}>
           {cards.length === 0 && <p className="text-[19px] font-semibold text-muted md:col-span-2 lg:col-span-3">{t('exams.none')}</p>}
           {cards.map((exam) => {
             const attemptId = exam.id ? activeByExam.get(exam.id) : undefined;

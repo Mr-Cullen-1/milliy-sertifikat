@@ -54,7 +54,7 @@ export default async function HistoryPage() {
 
   return (
     <PageShell active="history">
-      <main className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-5 px-4 py-6 sm:px-6 lg:gap-6">
+      <main className="mx-auto flex w-full max-w-[2200px] flex-1 flex-col gap-5 page-x py-6 lg:gap-[clamp(10px,2vh,24px)] lg:py-[clamp(10px,2vh,24px)]">
         <PageHero art="chart">
           <Chip>{t('common.appName')}</Chip>
           <h1 className="font-heading text-[32px] leading-[40px] font-semibold text-ink sm:text-[36px] sm:leading-[43px]">{t('history.title')}</h1>

@@ -11,16 +11,16 @@ const nunito = Nunito({
   weight: ["600", "700", "800", "900"],
 });
 
+// Onest o'zgaruvchan shrift (100–900): bosh sahifa maketi oraliq og'irliklarni (545, 680, 725…) ishlatadi; qolgan sahifalar 600 da qoladi.
 const onest = Onest({
   variable: "--font-onest",
   subsets: ["latin", "latin-ext", "cyrillic"],
-  weight: ["600"],
 });
 
 // Sarlavha til-neytral (brend nomi): til cookie'da, metadata statik qoladi.
 export const metadata: Metadata = {
-  title: "Milliy sertifikat · Matematika (mock)",
-  description: "Milliy sertifikat (Matematika) mock imtihoni · Mock exam · Мок-экзамен",
+  title: "A+ Mock · Milliy sertifikat (Matematika)",
+  description: "A+ Mock: Milliy sertifikat (Matematika) mock imtihoni · Mock exam · Мок-экзамен",
 };
 
 // iPhone pastki chizig'i (home indicator) ostida pastki panel qolib ketmasligi uchun: env(safe-area-inset-*) ishlaydi.

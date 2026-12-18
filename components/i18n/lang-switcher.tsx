@@ -4,14 +4,16 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { setLanguageAction } from '@/app/language-actions';
 import { LANGS, LANG_LABELS, type Lang } from '@/lib/i18n/config';
+import { GlobeIcon, ChevronDownIcon } from '@/components/home/icons';
 import { LANG_CODES, LangFlag } from './flags';
 import { useLang, useT } from './provider';
 
 /**
  * Til almashtirgich (4 til): ixcham tugma (bayroq + UZ/RU/QQ/EN), bosilganda ochiladigan ro'yxat.
  * Tanlanganda sahifa yangi til bilan qayta yuklanadi (holat saqlanadi).
+ * variant="plain": bosh sahifa navbari uchun (ramkasiz; globus belgisi, kod, strelka).
  */
-export function LangSwitcher({ className = '' }: { className?: string }) {
+export function LangSwitcher({ className = '', variant = 'boxed' }: { className?: string; variant?: 'boxed' | 'plain' }) {
   const lang = useLang();
   const t = useT();
   const router = useRouter();
@@ -66,10 +68,17 @@ export function LangSwitcher({ className = '' }: { className?: string }) {
         aria-controls={listId}
         aria-label={`${t('lang.label')}: ${LANG_LABELS[lang]}`}
         disabled={pending}
-        className="flex h-10 items-center gap-1.5 rounded-xl border-2 border-line bg-white px-2 text-[14px] font-extrabold text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 sm:px-2.5"
+        className={
+          variant === 'plain'
+            ? '-mx-1.5 flex h-10 items-center gap-[7px] rounded-lg px-1.5 text-[15px] font-[480] text-ink transition hover:bg-black/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60'
+            : 'flex h-10 items-center gap-1.5 rounded-xl border-2 border-line bg-white px-2 text-[14px] font-extrabold text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 sm:px-2.5'
+        }
       >
-        <LangFlag lang={lang} />
+        {variant === 'plain' ? <GlobeIcon size={18} /> : <LangFlag lang={lang} />}
         <span>{LANG_CODES[lang]}</span>
+        {variant === 'plain' ? (
+          <ChevronDownIcon size={15} className={`text-ink transition ${open ? 'rotate-180' : ''}`} />
+        ) : (
         <svg
           width="14"
           height="14"
@@ -84,6 +93,7 @@ export function LangSwitcher({ className = '' }: { className?: string }) {
         >
           <path d="m6 9 6 6 6-6" />
         </svg>
+        )}
       </button>
 
       {open && (

@@ -66,7 +66,7 @@ async function PracticeResult({ params }: PageProps<'/practice/[sessionId]/resul
 
   return (
     <PageShell active="practice">
-      <main className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-5 px-4 py-6 sm:px-6 lg:gap-6">
+      <main className="mx-auto flex w-full max-w-[2200px] flex-1 flex-col gap-5 page-x py-6 lg:gap-[clamp(10px,2vh,24px)] lg:py-[clamp(10px,2vh,24px)]">
         <section
           aria-label={t('practice.resultTitle')}
           className="flex flex-col gap-3 rounded-3xl border-2 border-b-[5px] border-success-line bg-success-soft p-4 shadow-card sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-5"

@@ -1,7 +1,8 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
-import { ArtIcon, MascotBadge } from '@/components/art';
+import { ArtIcon } from '@/components/art';
 import { LangSwitcher } from '@/components/i18n/lang-switcher';
 import { useT } from '@/components/i18n/provider';
 import { LogoutButton } from '@/components/logout-button';
@@ -10,8 +11,6 @@ import { useNavLinks, type NavKey } from './nav-links';
 /** Umumiy navbar: mascot logotipi, bo'limlar (faol bo'lim ajratib ko'rsatiladi), til almashtirgich (telefonda bo'limlar pastki panelda: bottom-nav.tsx). */
 export function SiteHeader({ minimal = false, active, signedIn = false }: { minimal?: boolean; active?: NavKey; signedIn?: boolean }) {
   const t = useT();
-  const [brand, sub] = t('common.appName').split(' · ');
-
   const links = useNavLinks();
 
   const pill = (isActive: boolean) =>
@@ -20,13 +19,10 @@ export function SiteHeader({ minimal = false, active, signedIn = false }: { mini
 
   return (
     <header className="sticky top-0 z-30 shrink-0 border-b-2 border-line bg-white/95 shadow-nav backdrop-blur">
-      <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6">
-        <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={t('common.home')}>
-          <MascotBadge size={44} />
-          <span className="hidden min-w-0 leading-tight max-md:min-[480px]:block lg:block">
-            <span className="block truncate font-heading text-[17px] font-semibold text-ink">{brand}</span>
-            {sub && <span className="block truncate text-[13px] font-extrabold text-brand-ink">{sub}</span>}
-          </span>
+      <div className="mx-auto flex h-16 w-full max-w-[2200px] items-center justify-between gap-3 page-x lg:h-[clamp(54px,7vh,64px)]">
+        <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label={`A+ Mock · ${t('common.home')}`}>
+          <Image src="/brand/aplus-mock-icon.png" alt="" width={44} height={44} priority className="size-11 shrink-0 rounded-xl" />
+          <span className="hidden truncate font-heading text-[22px] font-bold tracking-tight text-ink max-md:min-[400px]:block lg:block">A+ Mock</span>
         </Link>
 
         <div className="flex items-center gap-2 sm:gap-3">

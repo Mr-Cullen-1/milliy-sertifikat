@@ -71,6 +71,44 @@
   }
 }
 
+/* Kenglik: ichki sahifalar va bosh sahifa katta ekranni to'liq egallaydi (yon bo'sh joy ekranga qarab 16..72 px, kontent ko'pi bilan 2200 px). Test oynalari (imtihon/mashq ishlash) bundan tashqari. */
+@utility page-x {
+  padding-inline: clamp(16px, 3.2vw, 72px);
+}
+
+/* Bosh sahifa (/) maketi: Onest (o'zgaruvchan), maket asosiy shrifti 480 / 16 px, harflar orasi -0.3 px. Faqat .home-root ichida. */
+@layer components {
+  .home-root {
+    font-family: var(--font-onest), var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 480;
+    font-size: 16px;
+    line-height: 1.45;
+    letter-spacing: -0.3px;
+    color: #1e1b39;
+  }
+  /* Balandlikka moslashish: xl (>=1280px) da sahifa viewportga sig'adi; qatorlar eng kamida shu o'lchamlarga tushadi, ortiqcha joy kartalarga teng taqsimlanadi. */
+  .home-root {
+    --hh: 303px;
+    --mh: 176px;
+    --rh: 267px;
+    --gap: 24px;
+  }
+  @media (min-width: 1280px) {
+    .home-root {
+      --hh: clamp(204px, 30vh, 303px);
+      --mh: clamp(118px, 17.4vh, 176px);
+      --rh: clamp(160px, 26.4vh, 267px);
+      --gap: clamp(10px, 2.4vh, 24px);
+    }
+  }
+  .home-root :is(h1, h2, h3, p) {
+    margin: 0;
+  }
+  .home-root :is(svg, img) {
+    flex-shrink: 0;
+  }
+}
+
 /*
  * Dizayn tokenlari: Figma "dizayn-test-platform (Copy)", sahifa "Redesign — До / После", B variant ("O'yin").
  * Manba va kelishuvlar: docs/design.md.

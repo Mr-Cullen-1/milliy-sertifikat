@@ -54,7 +54,7 @@ async function ExamIntroPageContent({ params }: PageProps<'/exams/[examId]'>) {
   return (
     <PageShell active="exams">
       <main className="flex min-h-0 flex-1 flex-col justify-center">
-        <FitPage className="mx-auto flex w-full max-w-[1280px] flex-col gap-3 px-4 py-3 sm:px-6 lg:gap-4 lg:py-4">
+        <FitPage className="mx-auto flex w-full max-w-[2200px] flex-col gap-3 page-x py-3 lg:gap-4 lg:py-4">
           {/* Yo'l (breadcrumb) */}
           <nav aria-label="breadcrumb" className="flex items-center gap-2 text-[14px] font-bold text-muted lg:hidden">
             <Link href="/" aria-label={t('common.home')} className="text-muted hover:text-ink">

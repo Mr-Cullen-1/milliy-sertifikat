@@ -15,8 +15,8 @@ const params = (s: string): string[] => [...s.matchAll(/\{(\w+)\}/g)].map((m) =>
 const uz = flatten(dictionaries.uz);
 const others = LANGS.filter((l) => l !== 'uz');
 
-// Til-neytral qiymatlar (telefon namunasi) barcha tillarda bir xil bo'ladi.
-const NEUTRAL = new Set(['start.phonePlaceholder']);
+// Til-neytral qiymatlar (telefon namunasi, brend nomi bilan mualliflik) barcha tillarda bir xil bo'ladi.
+const NEUTRAL = new Set(['start.phonePlaceholder', 'home.copyright']);
 
 describe('lug\'atlar', () => {
   it('uz lug\'ati bo\'sh emas', () => {

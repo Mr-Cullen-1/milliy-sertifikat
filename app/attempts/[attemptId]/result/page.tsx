@@ -102,7 +102,7 @@ async function ResultPageContent({ params, searchParams }: PageProps<'/attempts/
     <>
       {participant && <Watermark text={`${participant.fullName} · ${participant.phone?.slice(-4) ?? ''}`} />}
       <PageShell active="exams">
-        <main className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-5 px-4 py-6 sm:px-6 lg:gap-6">
+        <main className="mx-auto flex w-full max-w-[2200px] flex-1 flex-col gap-5 page-x py-6 lg:gap-[clamp(10px,2vh,24px)] lg:py-[clamp(10px,2vh,24px)]">
           {/* Mobil: ixcham grid (1-qatorda sarlavha va ball, pastda matnlar); lg+: avvalgi bir qatorli ko'rinish */}
           <section
             aria-label={t('result.overall')}

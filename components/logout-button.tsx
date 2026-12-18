@@ -5,10 +5,9 @@ import { logoutParticipant } from '@/app/auth-actions';
 import { useT } from '@/components/i18n/provider';
 import { Button } from '@/components/ui/button';
 
-/** Kichik dumaloq "chiqish" tugmasi (faqat ikonka); bosilganda oqibatini aytib tasdiq so'raydi. */
-export function LogoutButton() {
+/** Chiqishni tasdiqlash oynasi (oqibatini aytadi); navbardagi dumaloq tugma va profil menyusi shu oynani ochadi. */
+export function LogoutDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -17,6 +16,36 @@ export function LogoutButton() {
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
   }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === ref.current) onClose();
+      }}
+      className="m-auto w-[min(92vw,440px)] rounded-3xl border-2 border-b-[6px] border-line-strong bg-white p-6 text-ink shadow-xl backdrop:bg-ink/40"
+    >
+      <h2 className="font-heading text-[24px] leading-8 font-semibold">{t('nav.logoutTitle')}</h2>
+      <p className="mt-2 text-[16px] leading-6 font-semibold text-muted">{t('nav.logoutLead')}</p>
+      <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <Button variant="secondary" onClick={onClose}>
+          {t('common.cancel')}
+        </Button>
+        <form action={logoutParticipant}>
+          <Button type="submit" className="w-full">
+            {t('nav.logout')}
+          </Button>
+        </form>
+      </div>
+    </dialog>
+  );
+}
+
+/** Kichik dumaloq "chiqish" tugmasi (faqat ikonka); bosilganda oqibatini aytib tasdiq so'raydi. */
+export function LogoutButton() {
+  const t = useT();
+  const [open, setOpen] = useState(false);
 
   return (
     <>
@@ -33,28 +62,7 @@ export function LogoutButton() {
           <path d="M21 12H9" />
         </svg>
       </button>
-
-      <dialog
-        ref={ref}
-        onClose={() => setOpen(false)}
-        onClick={(e) => {
-          if (e.target === ref.current) setOpen(false);
-        }}
-        className="m-auto w-[min(92vw,440px)] rounded-3xl border-2 border-b-[6px] border-line-strong bg-white p-6 text-ink shadow-xl backdrop:bg-ink/40"
-      >
-        <h2 className="font-heading text-[24px] leading-8 font-semibold">{t('nav.logoutTitle')}</h2>
-        <p className="mt-2 text-[16px] leading-6 font-semibold text-muted">{t('nav.logoutLead')}</p>
-        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={() => setOpen(false)}>
-            {t('common.cancel')}
-          </Button>
-          <form action={logoutParticipant}>
-            <Button type="submit" className="w-full">
-              {t('nav.logout')}
-            </Button>
-          </form>
-        </div>
-      </dialog>
+      <LogoutDialog open={open} onClose={() => setOpen(false)} />
     </>
   );
 }
